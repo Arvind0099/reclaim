@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Vet, test and build (windows/amd64)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Git on Windows runners converts to CRLF by default, which gofmt reports.
+      - name: Keep LF line endings on checkout
+        run: git config --global core.autocrlf false
+
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          # No third-party modules, so there is no go.sum: key the cache on go.mod.
+          cache-dependency-path: go.mod
+
+      - name: Go version
+        run: go version
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "::error::These files are not formatted. Run 'gofmt -w .' and commit the result."
+            echo "$unformatted"
+            gofmt -d .
+            exit 1
+          fi
+
+      # Plain 'go test' on purpose: -race needs cgo and a C toolchain on Windows.
+      - name: go test
+        run: go test ./...
+
+      - name: Build
+        run: go build -trimpath -ldflags "-s -w" -o Reclaim.exe .
+
+      - name: Smoke test
+        run: |
+          ./Reclaim.exe version
+          ./Reclaim.exe help
+
+      - name: Upload exe
+        uses: actions/upload-artifact@v7
+        with:
+          name: Reclaim-windows-x64
+          path: Reclaim.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  arm64:
+    name: Cross-compile (windows/arm64)
+    # Pure Go cross-compile, so any runner works; Linux is the quickest to start.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.mod
+
+      - name: Build
+        env:
+          GOOS: windows
+          GOARCH: arm64
+          CGO_ENABLED: '0'
+        run: go build -trimpath -ldflags "-s -w" -o Reclaim.exe .
+
+      - name: Upload exe
+        uses: actions/upload-artifact@v7
+        with:
+          name: Reclaim-windows-arm64
+          path: Reclaim.exe
+          if-no-files-found: error
+          retention-days: 14

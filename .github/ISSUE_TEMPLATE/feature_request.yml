@@ -1,0 +1,65 @@
+name: Feature request
+description: Suggest a new feature, cleanup item or improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Reclaim's first rule is that it must never lose data you care about, so a short explanation of *why* something is safe to delete helps a lot.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of request is it?
+      options:
+        - New cleanup item (a cache or leftover Reclaim should find)
+        - Improvement to an existing tab
+        - New feature
+        - Command line
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+      placeholder: "My disk fills up with ... and I have to clean it by hand every month."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like Reclaim to do?
+    validations:
+      required: true
+
+  - type: textarea
+    id: target
+    attributes:
+      label: For a new cleanup item
+      description: |
+        Which app, which folder (use environment variables such as %LOCALAPPDATA%), how big it usually gets, and how you know it is safe to delete:
+        is it rebuilt or downloaded again automatically? Does the app need to be closed first? Does it need administrator rights?
+      placeholder: |
+        App: ExampleApp 4.x
+        Folder: %LOCALAPPDATA%\ExampleApp\Cache
+        Typical size: 2-5 GB
+        Safe because: the app rebuilds it on next start (see their docs: ...)
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you have tried
+      description: Other tools or workarounds, if any.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues and this has not been requested yet.
+          required: true

@@ -1,0 +1,283 @@
+name: Release
+
+# Push a tag like v1.2.3 (or v1.2.3-beta.1 for a pre-release) to build and
+# publish a release. "Run workflow" rebuilds an existing tag; if its release
+# already exists, the notes and assets are replaced.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and publish (for example v1.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write      # create the release and upload assets
+  id-token: write      # sign the build provenance attestation
+  attestations: write  # store the attestation
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      REPO: ${{ github.repository }}
+      CGO_ENABLED: '0'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Keep LF line endings on checkout
+        run: git config --global core.autocrlf false
+
+      - name: Check out the tag
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0            # all history and tags: needed to find the previous tag
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false              # release builds never reuse a cache
+
+      - name: Read version, previous tag and title
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$TAG' is not a version tag like v1.2.3 or v1.2.3-beta.1"
+            exit 1
+          fi
+          VERSION="${TAG#v}"          # 1.2.3-beta.1
+          NUMVER="${VERSION%%-*}"     # 1.2.3
+
+          # A hyphen means pre-release. Stable releases compare against the
+          # previous stable tag; pre-releases against the previous tag of any kind.
+          if [[ "$VERSION" == *-* ]]; then
+            PRERELEASE=true
+            PREV="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${TAG}^" 2>/dev/null || true)"
+          else
+            PRERELEASE=false
+            PREV="$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-*' "${TAG}^" 2>/dev/null || true)"
+          fi
+
+          # Optional codename after the date: "## [1.0.0] - 2026-12-15 - First light"
+          HEADING="$(awk -v h="## [$VERSION]" 'index($0, h) == 1 { sub(/\r$/, ""); print; exit }' CHANGELOG.md)"
+          CODENAME=""
+          if [[ -n "$HEADING" ]]; then
+            REST="${HEADING#"## [$VERSION]"}"
+            REST="${REST# - }"
+            if [[ "$REST" == *" - "* ]]; then
+              CODENAME="$(printf '%s' "${REST#* - }" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+            fi
+          else
+            echo "::warning::CHANGELOG.md has no '## [$VERSION]' section"
+          fi
+          TITLE="Reclaim v$VERSION"
+          if [[ -n "$CODENAME" ]]; then
+            TITLE="$TITLE - $CODENAME"
+          fi
+
+          {
+            echo "VERSION=$VERSION"
+            echo "NUMVER=$NUMVER"
+            echo "PRERELEASE=$PRERELEASE"
+            echo "PREV=$PREV"
+            echo "TITLE=$TITLE"
+          } >> "$GITHUB_ENV"
+          echo "Tag:         $TAG"
+          echo "Version:     $VERSION"
+          echo "Pre-release: $PRERELEASE"
+          echo "Previous:    ${PREV:-none (first release)}"
+          echo "Title:       $TITLE"
+
+      - name: Vet and test
+        run: |
+          go vet ./...
+          go test ./...
+
+      # Icon, manifest and version details (Explorer > Properties > Details).
+      # go-winres writes rsrc_windows_amd64.syso and rsrc_windows_arm64.syso,
+      # which 'go build' links in automatically.
+      - name: Make Windows resources
+        run: |
+          set -euo pipefail
+          if [[ -f winres/winres.json ]]; then
+            go run github.com/tc-hib/go-winres@v0.3.3 make \
+              --in winres/winres.json \
+              --arch amd64,arm64 \
+              --product-version "$VERSION" \
+              --file-version "$NUMVER.0"
+            ls -l rsrc_windows_*.syso
+          else
+            echo "::warning::winres/winres.json not found: building without icon and version details"
+          fi
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          for arch in amd64 arm64; do
+            case "$arch" in
+              amd64) label=x64 ;;
+              arm64) label=arm64 ;;
+            esac
+            mkdir -p "build/$label"
+            GOOS=windows GOARCH="$arch" go build -trimpath \
+              -ldflags "-s -w -X main.version=$VERSION" \
+              -o "build/$label/Reclaim.exe" .
+          done
+          out="$(./build/x64/Reclaim.exe version | tr -d '\r')"
+          echo "$out"
+          if [[ "$out" != "Reclaim $VERSION" ]]; then
+            echo "::error::Expected 'Reclaim $VERSION', got '$out'"
+            exit 1
+          fi
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          foreach ($label in 'x64', 'arm64') {
+            $stage = "build/$label"
+            Copy-Item -Path README.md, LICENSE, CHANGELOG.md -Destination $stage
+            $base = "Reclaim-v$($env:VERSION)-windows-$label"
+            Compress-Archive -Path "$stage/*" -DestinationPath "dist/$base.zip" -CompressionLevel Optimal -Force
+            Copy-Item -Path "$stage/Reclaim.exe" -Destination "dist/$base.exe"
+          }
+          Get-ChildItem dist | Format-Table Name, Length -AutoSize
+
+      - name: Checksums
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          for f in Reclaim-*; do
+            printf '%s  %s\n' "$(sha256sum "$f" | cut -d' ' -f1)" "$f"
+          done > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Write release notes
+        run: |
+          set -euo pipefail
+          # This version's CHANGELOG section: from its heading up to the next
+          # "## [" heading or the link references at the bottom.
+          section="$(awk -v h="## [$VERSION]" '
+            index($0, h) == 1 { found = 1; next }
+            found && (/^## \[/ || /^\[.+\]: /) { exit }
+            found { sub(/\r$/, ""); lines[++n] = $0 }
+            END {
+              s = 1; while (s <= n && lines[s] ~ /^[[:space:]]*$/) s++
+              e = n; while (e >= s && lines[e] ~ /^[[:space:]]*$/) e--
+              for (i = s; i <= e; i++) print lines[i]
+            }
+          ' CHANGELOG.md)"
+          if [[ -z "$section" ]]; then
+            section="See [CHANGELOG.md](https://github.com/$REPO/blob/$TAG/CHANGELOG.md) for details."
+          fi
+
+          {
+            printf '%s\n\n' "$section"
+
+            echo "## Downloads"
+            echo
+            echo "No installer: unzip and run \`Reclaim.exe\`, or download just the exe."
+            echo
+            echo "| File | Architecture | Size | SHA-256 (short) |"
+            echo "|---|---|---:|---|"
+            for label in x64 arm64; do
+              case "$label" in
+                x64) archname="x64 (Intel / AMD, most PCs)" ;;
+                arm64) archname="ARM64 (Windows on Arm)" ;;
+              esac
+              for ext in zip exe; do
+                name="Reclaim-v$VERSION-windows-$label.$ext"
+                size="$(stat -c %s "dist/$name")"
+                mb="$(awk -v b="$size" 'BEGIN { printf "%.1f MB", b / 1048576 }')"
+                sha="$(sha256sum "dist/$name" | cut -d' ' -f1)"
+                echo "| [\`$name\`](https://github.com/$REPO/releases/download/$TAG/$name) | $archname | $mb | \`${sha:0:16}\` |"
+              done
+            done
+            echo
+            echo "Full checksums are in [\`SHA256SUMS.txt\`](https://github.com/$REPO/releases/download/$TAG/SHA256SUMS.txt)."
+            echo
+
+            sed -e "s/@VERSION@/$VERSION/g" -e "s#@REPO@#$REPO#g" <<'EOF'
+          ## Performance
+
+          Measured on one Windows 11 laptop; your numbers will vary.
+
+          | Task | Earlier PowerShell prototype | Reclaim |
+          |---|---:|---:|
+          | Cleanup scan of ~50 locations | 9.6 s | 3.4 to 5 s |
+          | Analyze a Downloads folder with 57,000 files | 38.7 s | 0.9 to 1.6 s (about 25 to 40x faster) |
+          | Size of the Go module cache (47,626 folders, 6 GB) | n/a | 2.2 s, same speed as `robocopy /L` |
+          | Map the whole C: drive (463,000 folders, 2.4 million files) | n/a | 88 s (up to ~2.5 min when Windows Defender is busy scanning) |
+          | Find duplicate files in Downloads | n/a | 36 s: 28 sets of identical files, 0.95 GB wasted |
+
+          Why it is fast: native `FindFirstFileExW` listings with large fetch, a bounded pool of worker goroutines, online-only OneDrive files counted as 0 bytes and never downloaded, and no per-file process spawning.
+
+          ## Verify your download
+
+          Windows may show a SmartScreen warning because the exe is not code-signed: click **More info**, then **Run anyway**.
+
+          To check a file, run this in PowerShell in the folder you downloaded it to, and compare the hash with the matching line in `SHA256SUMS.txt` (upper or lower case does not matter):
+
+          ```powershell
+          Get-FileHash .\Reclaim-v@VERSION@-windows-x64.zip -Algorithm SHA256
+          ```
+
+          Every exe and zip also has a build provenance attestation, which proves it was built from this repository by GitHub Actions. With the [GitHub CLI](https://cli.github.com/):
+
+          ```powershell
+          gh attestation verify .\Reclaim-v@VERSION@-windows-x64.zip --repo @REPO@
+          ```
+
+          EOF
+
+            if [[ -n "$PREV" ]]; then
+              echo "**Full changelog**: https://github.com/$REPO/compare/$PREV...$TAG"
+            else
+              echo "**Full changelog**: https://github.com/$REPO/commits/$TAG"
+            fi
+          } > notes.md
+
+          cat notes.md
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dist/*.exe
+            dist/*.zip
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          assets=(dist/*.zip dist/*.exe dist/SHA256SUMS.txt)
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists: updating notes and replacing assets."
+            gh release edit "$TAG" --title "$TITLE" --notes-file notes.md --prerelease="$PRERELEASE"
+            gh release upload "$TAG" "${assets[@]}" --clobber
+          else
+            gh release create "$TAG" "${assets[@]}" \
+              --title "$TITLE" \
+              --notes-file notes.md \
+              --prerelease="$PRERELEASE" \
+              --verify-tag
+          fi

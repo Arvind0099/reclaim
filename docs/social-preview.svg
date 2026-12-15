@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-label="Reclaim: fast, safe disk cleanup for Windows">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0e1124"/>
+      <stop offset="1" stop-color="#06080e"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b7cff"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".28"/>
+      <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".55" stop-color="#d9d4ff"/>
+      <stop offset="1" stop-color="#9eeaf7"/>
+    </linearGradient>
+    <radialGradient id="o1"><stop offset="0" stop-color="#8b7cff" stop-opacity=".45"/><stop offset="1" stop-color="#8b7cff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="o2"><stop offset="0" stop-color="#22d3ee" stop-opacity=".30"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+    <radialGradient id="o3"><stop offset="0" stop-color="#f472b6" stop-opacity=".22"/><stop offset="1" stop-color="#f472b6" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <circle cx="220" cy="140" r="420" fill="url(#o1)"/>
+  <circle cx="1130" cy="560" r="460" fill="url(#o2)"/>
+  <circle cx="820" cy="40" r="320" fill="url(#o3)"/>
+  <g fill="#c8d2ff">
+    <circle cx="70" cy="520" r="1.6" opacity=".5"/><circle cx="190" cy="600" r="1.2" opacity=".4"/><circle cx="420" cy="80" r="1.5" opacity=".5"/>
+    <circle cx="610" cy="560" r="1.1" opacity=".4"/><circle cx="730" cy="120" r="1.8" opacity=".5"/><circle cx="980" cy="70" r="1.3" opacity=".45"/>
+    <circle cx="1210" cy="180" r="1.6" opacity=".5"/><circle cx="1180" cy="420" r="1.1" opacity=".4"/><circle cx="90" cy="300" r="1.2" opacity=".4"/>
+    <circle cx="520" cy="610" r="1.6" opacity=".45"/><circle cx="880" cy="600" r="1.2" opacity=".4"/><circle cx="1060" cy="250" r="1" opacity=".4"/>
+  </g>
+
+  <g transform="translate(160 118) scale(2.5)">
+    <rect width="64" height="64" rx="16" fill="url(#mark)"/>
+    <rect width="64" height="64" rx="16" fill="url(#shine)"/>
+    <g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M46 22a17 17 0 1 0 3 14"/>
+      <path d="M38 12l9 10-12 3"/>
+    </g>
+    <circle cx="32" cy="32" r="6" fill="#fff"/>
+  </g>
+
+  <g font-family="'Segoe UI Variable Display','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif">
+    <text x="356" y="222" font-size="104" font-weight="700" letter-spacing="-2" fill="url(#title)">Reclaim</text>
+    <text x="360" y="276" font-size="32" fill="#aab1c8">Fast, safe disk cleanup for Windows</text>
+
+    <g>
+      <rect x="160" y="352" width="310" height="112" rx="18" fill="#141826" fill-opacity=".85" stroke="#30374f"/>
+      <circle cx="194" cy="390" r="12" fill="#8b7cff" fill-opacity=".18"/><circle cx="194" cy="390" r="5" fill="#8b7cff"/>
+      <text x="216" y="397" font-size="20" font-weight="700" fill="#e8eaf3">Single portable .exe</text>
+      <text x="184" y="434" font-size="15" fill="#9aa1b8">No install, no account, no telemetry</text>
+
+      <rect x="485" y="352" width="310" height="112" rx="18" fill="#141826" fill-opacity=".85" stroke="#30374f"/>
+      <circle cx="519" cy="390" r="12" fill="#34d399" fill-opacity=".18"/><circle cx="519" cy="390" r="5" fill="#34d399"/>
+      <text x="541" y="397" font-size="20" font-weight="700" fill="#e8eaf3">Protects Windows</text>
+      <text x="509" y="434" font-size="15" fill="#9aa1b8">Guarded deletes, Recycle Bin first</text>
+
+      <rect x="810" y="352" width="310" height="112" rx="18" fill="#141826" fill-opacity=".85" stroke="#30374f"/>
+      <circle cx="844" cy="390" r="12" fill="#22d3ee" fill-opacity=".18"/><circle cx="844" cy="390" r="5" fill="#22d3ee"/>
+      <text x="866" y="397" font-size="20" font-weight="700" fill="#e8eaf3">57,000 files in ~1 s</text>
+      <text x="834" y="434" font-size="15" fill="#9aa1b8">Native Win32 scanning, written in Go</text>
+    </g>
+
+    <text x="640" y="548" font-size="17" fill="#6b7290" text-anchor="middle">Cleanup · Folder analyzer · Duplicates · Search · Space map · Startup apps · Admin tools · CLI</text>
+    <text x="640" y="584" font-size="18" font-weight="600" fill="#9aa1b8" text-anchor="middle">github.com/Arvind0099/reclaim  ·  GPL-3.0  ·  Windows 10 &amp; 11</text>
+  </g>
+</svg>

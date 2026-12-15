@@ -1,0 +1,48 @@
+# Changelog
+
+All notable changes to Reclaim are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-15 - First light
+
+The first public release: a fast, safe disk cleanup and space analyzer for Windows 10 and 11, in a single portable exe.
+
+### Added
+
+- **Cleanup tab** that measures about 50 known locations in parallel and cleans the ones you select:
+  - Windows: user and system temp files (older than 1 day), Windows Update downloads, Delivery Optimization cache, error reports, app crash dumps, thumbnail cache, Internet cache, GPU shader caches (DirectX, NVIDIA, AMD, Intel), old CBS/DISM servicing logs, graphics driver installer leftovers, and the Recycle Bin of every drive.
+  - Browsers: Chrome, Edge and Brave caches for every profile, and the Firefox cache. Logins, history and bookmarks are kept.
+  - AI tools: local model stores such as Ollama and Hugging Face caches, and caches of AI desktop apps.
+  - Editors: VS Code, Cursor and Windsurf caches and logs, workspace history, and outdated extension versions.
+  - Developer caches: npm, pnpm, Yarn, pip, uv, Go build and module caches, Gradle, Maven, NuGet, Cargo, Bun, Deno, Composer, Dart / Flutter pub, JADX, Java Web Start, Electron and node-gyp downloads.
+  - Android: emulator quick-boot snapshots, individual emulators, the Android tools cache and data of old Android Studio versions.
+  - Apps: Discord, Spotify, Steam and Telegram caches, unfinished IDM download parts, Reqable captures, and installers left behind by self-updating apps.
+  - Chromium and Electron app caches, detected automatically.
+  - Old versions kept by self-updating (Squirrel) apps and data of old JetBrains IDE versions.
+  - Your own folders, cleaned completely or only of items older than 7, 30 or 90 days.
+- Risk labels on every item: **Safe**, **Caution** and **Deletes data**, a one-click "Select all safe", filters and a live disk-space bar.
+- Detection of running apps, so you can close them before cleaning their caches. Files in use are always skipped.
+- **Folders tab**: analyze any folder or drive by size, see the largest files, a breakdown by file type and items older than a year, filter by name, age and size.
+- **Duplicate finder** that compares contents (same size, then a hash of the first 4 MB, then a full hash) and marks the newest copy in each set to keep.
+- **Search tab**: find files and folders anywhere by name (words, wildcards or regular expressions), size, age, type, or empty folders, with presets for huge files, old installers and ISOs, videos, archives, developer junk such as `node_modules`, logs and dumps, empty folders and files changed this week.
+- **Space map**: map a whole drive folder by folder, drill down, list big files and sort by what grew in the last 7 days. Read-only.
+- **Startup tab**: turn startup apps on or off with the same switch Task Manager uses. Nothing is uninstalled.
+- **Tools tab**: create a restore point, analyze and clean the Windows component store (DISM), turn hibernation off or on, see the page file size, schedule a weekly safe cleanup, and open Disk Cleanup, Storage Sense, Installed apps and Optimize drives.
+- **History tab**: the last 200 cleanups, with space freed per item, from the app, the command line and the schedule.
+- **Settings**: custom cleanup folders, auto / dark / light theme, a switch for animations and background effects, and a manual "Check for updates".
+- **Command line**: `Reclaim.exe scan [--json]` and `Reclaim.exe clean --safe | --ids a,b,c` with `--yes`, `--quiet` and `--json`.
+- Optional weekly scheduled task, `Reclaim\Weekly safe cleanup`, that cleans only items marked Safe.
+- Deletes from the Folders and Search tabs go to the Recycle Bin by default, with an option to delete permanently.
+- A safety guard that refuses to delete Windows, program folders, drive roots, boot and system files, the user profile folders themselves, any folder that contains one of these, and Reclaim's own files. Every path is checked as written and as Windows resolves it (8.3 short names, junctions and symbolic links), and NTFS stream suffixes and names ending in a dot or space are refused. Custom cleanup folders must be sub-folders, never a whole profile folder or drive (Downloads is allowed with an age limit).
+- A local-only web interface on `127.0.0.1` and `::1` with a random per-run token. Nothing is sent anywhere except the optional update check.
+- **Restart as admin** button: administrator rights are only requested when you ask for them.
+- Fast native file listing with `FindFirstFileExW` and a bounded worker pool. Online-only OneDrive files are counted as 0 bytes and never downloaded.
+- `-demo` mode for screenshots: hides personal items and never deletes or changes anything.
+- Windows x64 and ARM64 builds.
+
+[Unreleased]: https://github.com/Arvind0099/reclaim/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Arvind0099/reclaim/releases/tag/v1.0.0

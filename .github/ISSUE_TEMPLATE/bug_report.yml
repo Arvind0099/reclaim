@@ -1,0 +1,117 @@
+name: Bug report
+description: Something in Reclaim does not work as expected
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug.
+
+        **Security problems** (for example a way to delete a protected folder, or to reach the local server from a web page) must not be reported here. Please use [a private security advisory](https://github.com/Arvind0099/reclaim/security/advisories/new) instead.
+
+        Paths and screenshots can contain your user name: please remove anything personal before posting.
+
+  - type: input
+    id: version
+    attributes:
+      label: Reclaim version
+      description: Shown in Settings > About, or run `Reclaim.exe version`.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows version
+      options:
+        - Windows 11
+        - Windows 10
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: arch
+    attributes:
+      label: Download
+      options:
+        - x64
+        - ARM64
+        - Built from source
+    validations:
+      required: true
+
+  - type: dropdown
+    id: admin
+    attributes:
+      label: Running as administrator?
+      options:
+        - "No"
+        - "Yes (Restart as admin)"
+        - Not sure
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it happen?
+      options:
+        - Cleanup
+        - Folders (analyzer or duplicates)
+        - Search
+        - Space map
+        - Startup apps
+        - Tools
+        - History
+        - Settings
+        - Command line (scan / clean)
+        - Weekly scheduled cleanup
+        - Starting the app
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the Folders tab
+        2. Pick Downloads
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: Console output or error message
+      description: Anything shown in the Reclaim console window, in an error toast, or printed by the command line. Remove personal paths.
+      render: text
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, browser used, antivirus, whether the folder is on OneDrive or a network drive, and so on.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues and this is not a duplicate.
+          required: true
+        - label: I removed personal information (user names, file names) from paths and screenshots.
+          required: true
