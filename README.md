@@ -49,13 +49,13 @@
 In PowerShell, in the folder you downloaded to, compare the hash with the matching line in `SHA256SUMS.txt` (upper or lower case does not matter):
 
 ```powershell
-Get-FileHash .\Reclaim-v1.0.0-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\Reclaim-v1.1.0-windows-x64.zip -Algorithm SHA256
 ```
 
 Every release exe and zip also has a signed build provenance attestation, which proves it was built from this repository by GitHub Actions. With the [GitHub CLI](https://cli.github.com/):
 
 ```powershell
-gh attestation verify .\Reclaim-v1.0.0-windows-x64.zip --repo Arvind0099/reclaim
+gh attestation verify .\Reclaim-v1.1.0-windows-x64.zip --repo Arvind0099/reclaim
 ```
 
 </details>
@@ -96,7 +96,7 @@ Empty items, and items for apps you do not have, are not shown.
 
 ### Search
 
-- Search your whole PC, a drive or any folder by name (words, wildcards such as `*.iso;*.vhdx`, or a regular expression), size, last-changed date and file type. Find files, folders, both, or empty folders.
+- Search all drives at once, one drive or any folder by name (words, wildcards such as `*.iso;*.vhdx`, or a regular expression), size, last-changed date and file type. Find files, folders, both, or empty folders. Drives are searched in parallel.
 - One-click presets: huge files (over 1 GB), large files (over 100 MB), old installers and ISOs, videos, archives and disk images, developer junk (`node_modules`, `__pycache__`, `.next`, `.gradle` and more), logs, dumps and temp files, empty folders, and big files changed this week.
 - Matching folders such as `node_modules` are measured as a whole instead of searched inside.
 - Windows folders are skipped unless you turn on **Include Windows**. Protected results are flagged and cannot be deleted.
@@ -104,10 +104,12 @@ Empty items, and items for apps you do not have, are not shown.
 
 ### Space map
 
-- Map a whole drive folder by folder, then drill down with breadcrumbs.
-- **Written in last 7 days** shows what is growing; sort any folder by **Biggest** or **Growing (7 days)**.
-- Lists the big files (20 MB and up) in each folder and flags folders it could not read.
-- Read-only: nothing is deleted from this tab.
+- Map any mix of drives and folders together (C:, D:, a USB drive, OneDrive, Downloads, any folder you pick), then drill down with breadcrumbs, **Back** and **Up**. The browser's Back button, Alt+← and the mouse back button work too.
+- **What fills this folder:** a breakdown by file type (videos, disk images, archives, installers, documents, images, audio, code). Click a type to list its biggest files anywhere inside.
+- **Big files:** the ones directly in a folder, or the biggest anywhere below it.
+- **Written in last 7 days** shows what is growing; sort any folder by **Biggest** or **Growing (7 days)**. Folders it could not read are flagged.
+- **Select on any level:** tick folders and big files while you move between folders, or select a whole folder at once. Shift-click ticks a range. The selection bar shows the total, and **Show selected** lists everything with its folder.
+- Delete the selection to the Recycle Bin or permanently. The map updates right away, without a rescan. Protected folders (Windows, Program Files, drive roots, profile folders) show a lock and can't be ticked.
 
 ### Startup apps
 
@@ -180,7 +182,7 @@ Custom cleanup folders follow the same rules, and they cannot be a whole profile
 
 - **Fixed cleanup list.** The Cleanup tab can only touch its built-in list of locations (plus your custom folders): the page sends an item ID, never a path. Items inside Windows folders, such as Windows temp files, Windows Update downloads and the Delivery Optimization cache, are marked and need administrator rights.
 - **Recycle Bin first.** Deletes from the Folders and Search tabs go to the Recycle Bin unless you switch on **Delete permanently**. If something is too big for the Recycle Bin, Windows asks before deleting it.
-- **Folder deletes stay in the folder.** In the Folders tab, only items inside the analyzed folder can be deleted.
+- **Folder deletes stay in the folder.** In the Folders tab and the Space map, only items inside the analyzed or mapped folders can be deleted.
 - **Clear warnings.** Before cleaning, Reclaim lists which selected items delete data and which apps are still running.
 - **Gentle by design.** Files in use are skipped. Temp files changed in the last day, recent servicing logs, and the current version of every app, extension and IDE are kept. Junctions and symbolic links are never followed: deleting one removes only the link.
 - **No registry cleaning.** The only registry values Reclaim writes are the startup on/off flags (`StartupApproved`), the same ones Task Manager uses.
@@ -307,7 +309,7 @@ Set the version shown in the app and add the icon and file details (optional, us
 
 ```powershell
 go run github.com/tc-hib/go-winres@v0.3.3 make --in winres/winres.json --arch amd64,arm64
-go build -trimpath -ldflags "-s -w -X main.version=1.0.0" -o Reclaim.exe .
+go build -trimpath -ldflags "-s -w -X main.version=1.1.0" -o Reclaim.exe .
 ```
 
 Build for Windows on Arm:

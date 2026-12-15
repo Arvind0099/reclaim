@@ -18,6 +18,7 @@ import (
 
 type SearchReq struct {
 	Root          string   `json:"root"`
+	Roots         []string `json:"roots"` // several drives or folders, searched together
 	Query         string   `json:"query"`
 	Mode          string   `json:"mode"` // contains | glob | regex
 	Kind          string   `json:"kind"` // files | folders | any | empty
@@ -151,16 +152,25 @@ func skipDir(p string) bool {
 }
 
 func (s *Search) Start(r SearchReq) error {
-	if !filepath.IsAbs(r.Root) {
-		return errors.New("choose a full folder path to search")
+	if len(r.Roots) == 0 {
+		r.Roots = []string{r.Root}
 	}
-	r.Root = filepath.Clean(r.Root) // readDir's \\?\ form doesn't normalise "/" or "."
+	var roots []string
+	for _, x := range r.Roots {
+		if !filepath.IsAbs(x) {
+			return errors.New("choose a full folder path to search")
+		}
+		x = filepath.Clean(x) // readDir's \\?\ form doesn't normalise "/" or "."
+		if fi, err := os.Stat(x); err != nil || !fi.IsDir() {
+			return errors.New("folder not found: " + x)
+		}
+		roots = append(roots, x)
+	}
+	r.Roots = distinctRoots(roots) // a folder inside another root is searched once
+	r.Root = r.Roots[0]
 	m, err := newMatcher(r)
 	if err != nil {
 		return err
-	}
-	if fi, err := os.Stat(r.Root); err != nil || !fi.IsDir() {
-		return errors.New("folder not found: " + r.Root)
 	}
 	s.Cancel() // stop a previous search first
 	s.mu.Lock()
@@ -217,7 +227,11 @@ func (s *Search) run(r SearchReq, m *matcher) {
 		s.Matches.Add(1)
 	}
 
-	walk(r.Root, 32, func(dir string, ents []Entry) bool {
+	isRoot := map[string]bool{}
+	for _, x := range r.Roots {
+		isRoot[strings.ToLower(x)] = true
+	}
+	visit := func(dir string, ents []Entry) bool {
 		if s.cancel.Load() {
 			for i := range ents {
 				ents[i].dir = false // stop descending
@@ -225,7 +239,7 @@ func (s *Search) run(r SearchReq, m *matcher) {
 			return false
 		}
 		s.Dirs.Add(1)
-		if r.Kind == "empty" && ents != nil && len(ents) == 0 && !strings.EqualFold(dir, r.Root) {
+		if r.Kind == "empty" && ents != nil && len(ents) == 0 && !isRoot[strings.ToLower(dir)] {
 			h := SearchHit{Path: dir, Name: filepath.Base(dir), Dir: true, Cat: "Folder"}
 			if fi, err := os.Stat(dir); err == nil {
 				h.mod = fi.ModTime()
@@ -261,7 +275,17 @@ func (s *Search) run(r SearchReq, m *matcher) {
 		}
 		s.Files.Add(nFiles)
 		return true
-	})
+	}
+	// Drives are searched at the same time: separate disks don't slow each other down.
+	var walks sync.WaitGroup
+	for _, root := range r.Roots {
+		walks.Add(1)
+		go func() {
+			defer walks.Done()
+			walk(root, 32, visit)
+		}()
+	}
+	walks.Wait()
 
 	// measure matched folders (4 at a time)
 	if len(dirHits) > 0 && !s.cancel.Load() {

@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15 - Wide angle
+
+The Space map becomes a place to clean, not just to look: select on any level, delete, go back, and map several drives and folders together.
+
+### Added
+
+- **Space map: select and delete.** Tick folders and big files on any level while you move between folders, or select a whole folder at once. The selection is kept as you navigate; a selected folder includes everything inside it, and folders show how much is selected inside them. **Show selected** lists every item with its folder. Delete to the Recycle Bin or permanently; the map updates without a rescan.
+- **Space map: Back and Up buttons.** Folder moves go into the browser history, so the browser's Back button, Alt+← and the mouse back button work too. Backspace goes back, Alt+↑ goes up.
+- **Space map: several drives and folders at once.** Pick any mix of drives (C:, D:, USB drives), OneDrive, your user folders or any folder, and map them together under one view. A folder inside another chosen location is only counted once.
+- **Space map: file types.** "What fills this folder" breaks any folder down by type; click a type to list its biggest files anywhere inside.
+- **Space map: biggest files anywhere below** a folder, not only directly in it.
+- **Search: all drives at once.** Drives are searched in parallel.
+- **Shift-click** ticks a range in the Folders, Search and Space map lists, and clicking anywhere on a file row ticks it.
+
+### Changed
+
+- The delete confirmation shows each item's name with its folder underneath, and warns when an item may be too big for the Recycle Bin (Windows then asks, possibly behind the browser).
+
 ## [1.0.0] - 2026-12-15 - First light
 
 The first public release: a fast, safe disk cleanup and space analyzer for Windows 10 and 11, in a single portable exe.
@@ -44,5 +62,6 @@ The first public release: a fast, safe disk cleanup and space analyzer for Windo
 - `-demo` mode for screenshots: hides personal items and never deletes or changes anything.
 - Windows x64 and ARM64 builds.
 
-[Unreleased]: https://github.com/Arvind0099/reclaim/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/Arvind0099/reclaim/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/Arvind0099/reclaim/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Arvind0099/reclaim/releases/tag/v1.0.0

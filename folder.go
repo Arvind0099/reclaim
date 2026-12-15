@@ -375,6 +375,44 @@ func deletePaths(paths []string, permanent bool, within string) []DelResult {
 	return res
 }
 
+// deleteWithinAny deletes paths that are each inside one of roots: the Space
+// map can show several drives and folders at once. Every path still gets the
+// full deletePaths checks against the root it belongs to.
+func deleteWithinAny(paths []string, permanent bool, roots []string) []DelResult {
+	res := make([]DelResult, len(paths))
+	groups := map[string][]int{}
+	var order []string
+	for i, p := range paths {
+		res[i].Path = p
+		root := ""
+		for _, r := range roots {
+			if r != "" && inside(filepath.Clean(p), r) {
+				root = r
+				break
+			}
+		}
+		if root == "" {
+			res[i].Error = "Outside the mapped folders"
+			continue
+		}
+		if _, ok := groups[root]; !ok {
+			order = append(order, root)
+		}
+		groups[root] = append(groups[root], i)
+	}
+	for _, root := range order {
+		idx := groups[root]
+		ps := make([]string, len(idx))
+		for j, i := range idx {
+			ps[j] = paths[i]
+		}
+		for j, x := range deletePaths(ps, permanent, root) {
+			res[idx[j]] = x
+		}
+	}
+	return res
+}
+
 // insideReal reports whether p, resolved by Windows, is inside realRoot. The
 // last part of p is not followed: deleting a link removes only the link.
 func insideReal(p, realRoot string) bool {

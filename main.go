@@ -446,13 +446,27 @@ func main() {
 			Paths     []string `json:"paths"`
 			Permanent bool     `json:"permanent"`
 			Within    string   `json:"within"`
+			WithinAny []string `json:"withinAny"` // the Space map: inside any mapped location
 		}
 		readJSON(r, &b)
 		if app.demo {
 			fail(w, errString("demo mode never deletes"))
 			return
 		}
-		writeJSON(w, map[string]any{"ok": true, "results": deletePaths(b.Paths, b.Permanent, b.Within)}, 200)
+		var res []DelResult
+		if len(b.WithinAny) > 0 {
+			res = deleteWithinAny(b.Paths, b.Permanent, b.WithinAny)
+		} else {
+			res = deletePaths(b.Paths, b.Permanent, b.Within)
+		}
+		var gone []string
+		for _, x := range res {
+			if x.OK {
+				gone = append(gone, x.Path)
+			}
+		}
+		app.smap.Remove(gone) // keep the space map right without a rescan
+		writeJSON(w, map[string]any{"ok": true, "results": res}, 200)
 	})
 
 	// search
@@ -480,19 +494,28 @@ func main() {
 
 	// space map
 	api("/api/map/scan", func(w http.ResponseWriter, r *http.Request) {
-		var b struct{ Root string }
+		var b struct {
+			Root  string   `json:"root"`
+			Roots []string `json:"roots"` // several drives or folders, mapped together
+		}
 		readJSON(r, &b)
-		if b.Root == "" {
-			b.Root = systemDrive() + `:\`
+		roots := b.Roots
+		if len(roots) == 0 && b.Root != "" {
+			roots = []string{b.Root}
 		}
-		if filepath.IsAbs(b.Root) {
-			b.Root = filepath.Clean(b.Root)
+		if len(roots) == 0 {
+			roots = []string{systemDrive() + `:\`}
 		}
-		go app.smap.Scan(b.Root)
+		if len(mapRoots(roots)) == 0 {
+			fail(w, errString("none of these folders could be opened"))
+			return
+		}
+		go app.smap.Scan(roots)
 		writeJSON(w, map[string]any{"ok": true}, 200)
 	})
 	api("/api/map", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, app.smap.JSON(r.URL.Query().Get("path")), 200)
+		q := r.URL.Query()
+		writeJSON(w, app.smap.JSON(MapQuery{Path: q.Get("path"), Deep: q.Get("deep") == "1", Cat: q.Get("cat")}), 200)
 	})
 
 	// startup apps
