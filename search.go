@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -36,6 +37,7 @@ type SearchHit struct {
 	Name      string  `json:"name"`
 	Dir       bool    `json:"dir"`
 	Size      float64 `json:"size"`
+	Online    float64 `json:"online,omitempty"` // size of a file that is only in the cloud
 	Modified  string  `json:"modified"`
 	Cat       string  `json:"cat"`
 	Protected string  `json:"protected,omitempty"`
@@ -60,7 +62,7 @@ func newMatcher(r SearchReq) (*matcher, error) {
 		if q != "" {
 			re, err := regexp.Compile("(?i)" + q)
 			if err != nil {
-				return nil, errors.New("invalid regular expression: " + err.Error())
+				return nil, errors.New("invalid regular expression: " + strings.ReplaceAll(err.Error(), "(?i)", ""))
 			}
 			m.re = re
 		}
@@ -118,6 +120,8 @@ func (m *matcher) ext(n string) bool {
 }
 
 type Search struct {
+	ID       int
+	starting sync.Mutex // one Start at a time
 	mu       sync.Mutex
 	Req      SearchReq
 	Status   string // idle | searching | sizing | done | error
@@ -130,6 +134,7 @@ type Search struct {
 	hits     []SearchHit
 	count    int64
 	bytes    float64
+	found    atomic.Int64 // bytes of every match, also of those not kept
 	started  time.Time
 	Ms       int64
 	cancel   atomic.Bool
@@ -172,6 +177,11 @@ func (s *Search) Start(r SearchReq) error {
 	if err != nil {
 		return err
 	}
+	for _, x := range r.Roots { // someone who picks a Windows folder wants to see inside it
+		r.IncludeSystem = r.IncludeSystem || skipDir(x)
+	}
+	s.starting.Lock()
+	defer s.starting.Unlock()
 	s.Cancel() // stop a previous search first
 	s.mu.Lock()
 	s.Req, s.Status, s.Err, s.hits, s.count, s.bytes, s.Ms, s.ToSize = r, "searching", "", nil, 0, 0, 0, 0
@@ -179,6 +189,7 @@ func (s *Search) Start(r SearchReq) error {
 	s.Files.Store(0)
 	s.Matches.Store(0)
 	s.Sized.Store(0)
+	s.found.Store(0)
 	s.cancel.Store(false)
 	s.started = time.Now()
 	s.finished = make(chan struct{})
@@ -212,7 +223,10 @@ func (s *Search) run(r SearchReq, m *matcher) {
 	}
 	sizeOK := func(n int64) bool { return n >= r.MinSize && (r.MaxSize <= 0 || n <= r.MaxSize) }
 	wantFiles := r.Kind == "" || r.Kind == "files" || r.Kind == "any"
-	wantDirs := r.Kind == "folders" || r.Kind == "any"
+	// A matched folder is reported as a whole and not searched inside. Without a
+	// name to match, "files & folders" would stop at the first level, so it lists files.
+	named := strings.TrimSpace(r.Query) != "" || len(r.Names) > 0
+	wantDirs := r.Kind == "folders" || r.Kind == "any" && named
 
 	var mu sync.Mutex
 	var hits, dirHits []SearchHit
@@ -225,6 +239,7 @@ func (s *Search) run(r SearchReq, m *matcher) {
 		}
 		mu.Unlock()
 		s.Matches.Add(1)
+		s.found.Add(int64(h.Size))
 	}
 
 	isRoot := map[string]bool{}
@@ -232,19 +247,13 @@ func (s *Search) run(r SearchReq, m *matcher) {
 		isRoot[strings.ToLower(x)] = true
 	}
 	visit := func(dir string, ents []Entry) bool {
-		if s.cancel.Load() {
-			for i := range ents {
-				ents[i].dir = false // stop descending
-			}
-			return false
-		}
 		s.Dirs.Add(1)
 		if r.Kind == "empty" && ents != nil && len(ents) == 0 && !isRoot[strings.ToLower(dir)] {
 			h := SearchHit{Path: dir, Name: filepath.Base(dir), Dir: true, Cat: "Folder"}
 			if fi, err := os.Stat(dir); err == nil {
 				h.mod = fi.ModTime()
 			}
-			if ageOK(h.mod) {
+			if ageOK(h.mod) && m.name(h.Name) {
 				add(h)
 			}
 		}
@@ -270,7 +279,7 @@ func (s *Search) run(r SearchReq, m *matcher) {
 			}
 			nFiles++
 			if wantFiles && sizeOK(e.Size) && ageOK(e.Mod) && m.ext(e.name) && m.name(e.name) {
-				add(SearchHit{Path: filepath.Join(dir, e.name), Name: e.name, Size: float64(e.Size), Cat: fileCat(e.name), mod: e.Mod})
+				add(SearchHit{Path: filepath.Join(dir, e.name), Name: e.name, Size: float64(e.Size), Online: float64(e.Online), Cat: fileCat(e.name), mod: e.Mod})
 			}
 		}
 		s.Files.Add(nFiles)
@@ -282,7 +291,7 @@ func (s *Search) run(r SearchReq, m *matcher) {
 		walks.Add(1)
 		go func() {
 			defer walks.Done()
-			walk(root, 32, visit)
+			walkWith(root, walkOpts{par: 32, stop: &s.cancel}, visit)
 		}()
 	}
 	walks.Wait()
@@ -302,7 +311,7 @@ func (s *Search) run(r SearchReq, m *matcher) {
 			sem <- struct{}{}
 			go func() {
 				defer wg.Done()
-				dirHits[i].Size = float64(sizeOf(dirHits[i].Path, 0, ""))
+				dirHits[i].Size = float64(sizeWith(dirHits[i].Path, 0, "", walkOpts{par: walkPar, stop: &s.cancel}))
 				<-sem
 				s.Sized.Add(1)
 			}()
@@ -316,10 +325,6 @@ func (s *Search) run(r SearchReq, m *matcher) {
 	}
 
 	sort.Slice(hits, func(i, j int) bool { return hits[i].Size > hits[j].Size })
-	var total float64
-	for _, h := range hits {
-		total += h.Size
-	}
 	if len(hits) > searchKeep {
 		hits = hits[:searchKeep]
 	}
@@ -328,7 +333,7 @@ func (s *Search) run(r SearchReq, m *matcher) {
 		hits[i].Protected = quickReason(hits[i].Path) // deletes re-check with protectedReason
 	}
 	s.mu.Lock()
-	s.hits, s.count, s.bytes = hits, s.Matches.Load(), total
+	s.hits, s.count, s.bytes = hits, s.Matches.Load(), float64(s.found.Load())
 	s.Ms = time.Since(s.started).Milliseconds()
 	if s.cancel.Load() {
 		s.Status = "cancelled"
@@ -341,7 +346,7 @@ func (s *Search) run(r SearchReq, m *matcher) {
 func (s *Search) JSON(withResults bool, limit int) map[string]any {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	o := map[string]any{"status": s.Status, "error": s.Err, "req": s.Req, "dirs": s.Dirs.Load(), "files": s.Files.Load(),
+	o := map[string]any{"id": s.ID, "bytes": float64(s.found.Load()), "status": s.Status, "error": s.Err, "req": s.Req, "dirs": s.Dirs.Load(), "files": s.Files.Load(),
 		"matches": s.Matches.Load(), "sized": s.Sized.Load(), "toSize": s.ToSize, "ms": s.Ms}
 	if s.Status == "searching" || s.Status == "sizing" {
 		o["elapsed"] = time.Since(s.started).Milliseconds()
@@ -354,4 +359,116 @@ func (s *Search) JSON(withResults bool, limit int) map[string]any {
 		o["results"], o["count"], o["bytes"], o["kept"] = nonNil(h), s.count, s.bytes, len(s.hits)
 	}
 	return o
+}
+
+// Remove takes deleted items out of the results. paths is the set of deleted
+// paths, in lower case.
+func (s *Search) vanished(dir string, left map[string]bool) map[string]bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	gone := map[string]bool{}
+	for _, h := range s.hits {
+		if inside(h.Path, dir) && (h.Dir && !exists(h.Path) || !h.Dir && !left[strings.ToLower(h.Path)]) {
+			gone[strings.ToLower(h.Path)] = true
+		}
+	}
+	return gone
+}
+
+func (s *Search) Remove(paths map[string]bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var keep []SearchHit // a new slice: the old one may be in use by a response
+	for _, h := range s.hits {
+		gone := false
+		for p := strings.ToLower(h.Path); !gone; {
+			gone = paths[p]
+			up := filepath.Dir(p)
+			if up == p {
+				break
+			}
+			p = up
+		}
+		if !gone {
+			keep = append(keep, h)
+			continue
+		}
+		s.count--
+		s.bytes -= h.Size
+	}
+	s.hits = keep
+}
+
+// Searches runs any number of searches side by side.
+type Searches struct {
+	mu   sync.Mutex
+	list []*Search // oldest first
+	seq  int
+}
+
+const keepSearches = 8 // finished searches kept open
+
+// Start runs a new search, or repeats an open one when id is set.
+func (x *Searches) Start(id int, r SearchReq) (*Search, error) {
+	s := x.Get(id)
+	if id == 0 || s == nil {
+		s = &Search{Status: "idle"}
+	}
+	if err := s.Start(r); err != nil {
+		return nil, err
+	}
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	if s.ID == 0 {
+		x.seq++
+		s.mu.Lock()
+		s.ID = x.seq
+		s.mu.Unlock()
+		x.list = append(x.list, s)
+	}
+	for i := 0; len(x.list) > keepSearches && i < len(x.list)-1; {
+		if x.list[i].busy() {
+			i++
+			continue
+		}
+		x.list = slices.Delete(x.list, i, i+1)
+	}
+	return s, nil
+}
+
+func (s *Search) busy() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.Status == "searching" || s.Status == "sizing"
+}
+
+// Get returns an open search; id 0 means the newest one. nil if there is none.
+func (x *Searches) Get(id int) *Search {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	for i := len(x.list) - 1; i >= 0; i-- {
+		if id == 0 || x.list[i].ID == id {
+			return x.list[i]
+		}
+	}
+	return nil
+}
+
+func (x *Searches) All() []*Search {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	return slices.Clone(x.list)
+}
+
+// Close stops a search and forgets its results.
+func (x *Searches) Close(id int) {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	x.list = slices.DeleteFunc(x.list, func(s *Search) bool {
+		if s.ID != id {
+			return false
+		}
+		go s.Cancel()
+		return true
+	})
 }

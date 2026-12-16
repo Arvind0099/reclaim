@@ -7,6 +7,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Everything at once: a new interface, scans that run side by side, and answers instead of only numbers.
+
+### Added
+
+- **Overview with a smart scan.** Measures the cleanup items, maps the drives you choose, and analyzes Downloads with its duplicates, all at the same time. The results are cards that open the matching page.
+- **Several scans at once.** Any number of folder analyses and searches run side by side and stay open as tabs (the last eight of each). **Activity** lists everything that is running, with progress and a Stop button. Scans, searches, comparisons and cleanups can all be stopped; a stopped scan shows what it read and says that it is incomplete.
+- **Treemap** in the Space map, colored by the file type that fills each folder.
+- **Worth a look:** the Space map lists developer leftovers, old installers, huge files, big files untouched for a year, folders that grew this week and empty folders, without reading the disk again. Virtual disks, AI models and Outlook data are flagged.
+- **Free space over time:** a chart per drive, from one measurement a day.
+- **A last look before deleting.** Reclaim counts the selected items again, so the dialog shows what is really there. It warns when items are in OneDrive, because deleting them here deletes them from the cloud and your other devices too. Online-only files are marked in Folders and Search.
+- **Protected folders** in Settings: nothing in them is ever deleted, on any page, by the schedule or from the command line.
+- **Never clean** for single cleanup items.
+- Deletes from the Space map, Folders and Search are listed in **History** too.
+- **Audit log** of every delete and refusal, every tool run, and every changed startup app, schedule and protected folder, and **export** of every list to CSV or JSON.
+- **Automatic cleanup** daily, weekly or monthly at a time you choose. Reclaim warns when the task points to an exe that no longer exists.
+- **Scan speed:** Gentle, Balanced or Maximum.
+- **Duplicates:** choose the smallest file size and which copy to keep (newest, oldest or shortest path). Hard links are recognized. Selecting every copy of a file needs an extra confirmation, and a copy is only deleted while another one is still there.
+- **Command palette** (Ctrl+K), and `/` to jump to the filter of a page.
+- **Command line:** `drives`, `analyze`, `dups`, `search`, `history` and `audit`, all with `--json`.
+- **Cleanup items:** Windows crash dumps, Vivaldi and Opera caches, Microsoft Teams, Adobe media and Epic Games Launcher caches, vcpkg, pre-commit, test browsers (Playwright, Puppeteer, Cypress) and settings of old Android Studio versions.
+- **Tools:** shortcuts to where new content is saved and to the space used by restore points.
+
+### Changed
+
+- New layout with a sidebar, redesigned dark and light themes, and file type colors that were checked for color blindness. The layout adapts down to phone width.
+- The page reconnects by itself when Reclaim is started again.
+- Starting Reclaim a second time opens the copy that is already running.
+- The page is served with a strict Content-Security-Policy.
+- Settings of old IDE versions are labeled Caution instead of Safe.
+- `C:\inetpub` and `C:\PerfLogs` are protected. `inetpub` is often empty, but Windows security updates rely on it.
+
+### Fixed
+
+- **Age limits used a file's own date.** A file downloaded or unpacked today with an old date could be cleaned as "old". The date it arrived on this PC counts now, and a new file inside an old folder keeps the folder.
+- **Old app versions** could remove the current version of an app on a beta channel (such as 3.4.9-beta1). Pre-release versions are now compared correctly, and nothing is offered when the newest version can't be told for sure.
+- **Emulator quick-boot snapshots** also removed snapshots you saved yourself. Only the automatic quick-boot snapshot is cleaned now.
+- **Internet cache** also removed attachments opened from classic Outlook. They are left alone now.
+- A permanent delete that only half succeeds, because a file is in use, is reported as partly deleted, with the space it freed. Before, it looked as if nothing had happened.
+- A damaged settings file no longer counts as empty. Reclaim deletes nothing until the file is repaired or reset.
+- Closing Reclaim during a delete waits until it is written to the history.
+- Searching empty folders ignored the name you typed.
+- Cleanup items and their sizes now both skip linked folders, so the size shown is what is freed.
+- Something deleted on one page stayed in the results of the Folders and Search pages.
+- Deleting an "empty" folder that was filled after the scan is refused.
+- The pnpm item also removed globally installed packages, and the Deno item more than its cache. Both are limited to caches now.
+- Cleanup locations were assumed to be on C:. They follow the Windows environment variables now.
+- A cleanup item that crashed could stop the whole app.
+- Search totals were too low when there were more results than are kept.
+
 ## [1.1.0] - 2026-12-15 - Wide angle
 
 The Space map becomes a place to clean, not just to look: select on any level, delete, go back, and map several drives and folders together.

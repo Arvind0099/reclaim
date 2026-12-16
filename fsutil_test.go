@@ -268,29 +268,141 @@ func TestRemoveOlder(t *testing.T) {
 	p := func(rel string) string { return filepath.Join(root, rel) }
 	mkfile(t, p("old.txt"), 10, old)
 	mkfile(t, p("new.txt"), 10, recent)
-	mkfile(t, p(`olddir\a.txt`), 10, recent) // an old folder is removed whole
+	// An old-looking folder with a file edited today, deep inside.
+	mkfile(t, p(`olddir\old.txt`), 10, old)
+	mkfile(t, p(`olddir\a\b\c\d\today.txt`), 10, recent)
+	mkfile(t, p(`olddir\a\b\c\d\old.txt`), 10, old)
+	for _, d := range []string{`olddir\a\b\c\d`, `olddir\a\b\c`, `olddir\a\b`, `olddir\a`, "olddir"} {
+		setMod(t, p(d), old)
+	}
+	// A folder that is old all the way down goes away completely.
+	mkfile(t, p(`dead\sub\x.txt`), 10, old)
+	setMod(t, p(`dead\sub`), old)
+	setMod(t, p("dead"), old)
 	mkfile(t, p(`newdir\old2.txt`), 10, old)
 	mkfile(t, p(`newdir\new2.txt`), 10, recent)
-	mkfile(t, p(`newdir\sub\old3.txt`), 10, old)
-	setMod(t, p(`newdir\sub`), recent)
-	setMod(t, p("newdir"), recent)
-	setMod(t, p("olddir"), old)
+	mkdir(t, p(`newdir\emptynew`))
 
-	mustBeTemp(t, root, p("old.txt"), p("olddir"), p("newdir"))
-	removeOlder(root, 5*24*time.Hour, 1)
+	const age = 5 * 24 * time.Hour
+	if got := sizeOf(root, age, ""); got != 50 {
+		t.Errorf("sizeOf(older) = %d, want 50 (exactly what will be deleted)", got)
+	}
+	mustBeTemp(t, root, p("old.txt"), p("olddir"), p("newdir"), p("dead"))
+	removeOlder(root, age)
 	mustNotExist(t, p("old.txt"))
-	mustExist(t, p("new.txt"))
-	mustNotExist(t, p("olddir"))
+	mustNotExist(t, p(`olddir\old.txt`))
+	mustNotExist(t, p(`olddir\a\b\c\d\old.txt`))
+	mustExist(t, p(`olddir\a\b\c\d\today.txt`)) // this one used to be lost
+	mustNotExist(t, p("dead"))
 	mustNotExist(t, p(`newdir\old2.txt`))
 	mustExist(t, p(`newdir\new2.txt`))
-	mustExist(t, p(`newdir\sub\old3.txt`)) // depth 1: newdir\sub is not opened
-
-	removeOlder(root, 5*24*time.Hour, 3)
-	mustNotExist(t, p(`newdir\sub\old3.txt`))
-	mustExist(t, p(`newdir\sub`))
-	mustExist(t, p(`newdir\new2.txt`))
+	mustExist(t, p(`newdir\emptynew`)) // a new empty folder stays
 	mustExist(t, p("new.txt"))
 	mustExist(t, root)
+	if got := sizeOf(root, age, ""); got != 0 {
+		t.Errorf("%d old bytes left behind", got)
+	}
+}
+
+// A file that arrived today keeps its place even if its "modified" date is old
+// (unzipped archives, downloads that keep the server's date).
+func TestAgeUsesArrivalDate(t *testing.T) {
+	root := tempRoot(t)
+	f := filepath.Join(root, "unzipped.dll")
+	mkfile(t, f, 10, time.Time{})
+	if err := os.Chtimes(f, daysAgo(900), daysAgo(900)); err != nil { // "modified" only
+		t.Fatal(err)
+	}
+	if got := sizeOf(root, 24*time.Hour, ""); got != 0 {
+		t.Errorf("a file that arrived today was counted as old (%d bytes)", got)
+	}
+	mustBeTemp(t, root, f)
+	removeOlder(root, 24*time.Hour)
+	mustExist(t, f)
+}
+
+// Protected paths survive every kind of sweep, together with their parents.
+func TestSweeperSkips(t *testing.T) {
+	root := tempRoot(t)
+	p := func(rel string) string { return filepath.Join(root, rel) }
+	old := daysAgo(10)
+	for _, f := range []string{`t\a.txt`, `t\keep\b.txt`, `t\c\one.txt`, `t\c\two.txt`} {
+		mkfile(t, p(f), 10, old)
+	}
+	skip := func(x string) bool { return under(x, p(`t\keep`)) || under(x, p(`t\c\two.txt`)) }
+	if got := sizeWith(p("t"), 0, "", walkOpts{par: 4, skip: skip}); got != 20 {
+		t.Errorf("size without protected paths = %d, want 20", got)
+	}
+	mustBeTemp(t, root, p("t"))
+	sweeper{skip: skip}.older(p("t"), time.Hour)
+	mustNotExist(t, p(`t\a.txt`))
+	mustExist(t, p(`t\keep\b.txt`))
+	mustExist(t, p(`t\c\two.txt`))
+	mkfile(t, p(`t\a.txt`), 10, old)
+	sweeper{skip: skip}.tree(p("t"))
+	mustNotExist(t, p(`t\a.txt`))
+	mustNotExist(t, p(`t\c\one.txt`))
+	mustExist(t, p(`t\keep\b.txt`))
+	mustExist(t, p(`t\c\two.txt`))
+}
+
+func TestWalkStops(t *testing.T) {
+	root := tempRoot(t)
+	for i := 0; i < 50; i++ {
+		mkdir(t, filepath.Join(root, "d"+strings.Repeat("x", i+1), "sub"))
+	}
+	var stop atomic.Bool
+	var n atomic.Int32
+	walkWith(root, walkOpts{par: 1, stop: &stop}, func(string, []Entry) bool {
+		if n.Add(1) == 3 {
+			stop.Store(true)
+		}
+		return true
+	})
+	if n.Load() != 3 {
+		t.Errorf("visited %d folders after stop, want 3", n.Load())
+	}
+}
+
+func TestLimiterResize(t *testing.T) {
+	l := newLimiter(1)
+	l.acquire()
+	got := make(chan bool)
+	go func() { l.acquire(); got <- true }()
+	select {
+	case <-got:
+		t.Fatal("second acquire should wait")
+	case <-time.After(30 * time.Millisecond):
+	}
+	l.setMax(2)
+	select {
+	case <-got:
+	case <-time.After(2 * time.Second):
+		t.Fatal("raising the limit should let the waiter in")
+	}
+	l.release()
+	l.release()
+}
+
+func TestLinkTags(t *testing.T) {
+	for _, c := range []struct {
+		dir  bool
+		tag  uint32
+		want bool
+	}{
+		{true, 0xA0000003, true},   // junction
+		{true, 0xA000000C, true},   // symlink
+		{false, 0xA000000C, true},  // symlink
+		{true, 0x9000701A, false},  // OneDrive folder
+		{false, 0x9000701A, false}, // OneDrive file
+		{false, 0x80000017, false}, // compressed by Windows
+		{false, 0x8000001B, true},  // app alias
+		{true, 0x9000001C, true},   // unknown folder type: don't enter
+	} {
+		if got := isLinkTag(c.dir, c.tag); got != c.want {
+			t.Errorf("isLinkTag(%v, %#x) = %v", c.dir, c.tag, got)
+		}
+	}
 }
 
 // Paths over 260 characters work for listing, measuring and deleting.

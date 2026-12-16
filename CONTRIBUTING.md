@@ -1,6 +1,6 @@
 # Contributing to Reclaim
 
-Thanks for helping. Reclaim deletes files on other people's computers, so the bar for safety is high, but the code base is small and easy to work in: one Go package, the standard library only, and a single HTML file for the interface.
+Thanks for helping. Reclaim deletes files on other people's computers, so the bar for safety is high, but the code base is small and easy to work in: one Go package, the standard library only, and a plain HTML, CSS and JavaScript interface without a build step.
 
 ## Development setup
 
@@ -20,7 +20,7 @@ For screenshots, demos and trying out changes without risk, use demo mode. It hi
 go run . -no-browser -port 8765 -demo
 ```
 
-The interface is `web/index.html`, embedded into the exe with `//go:embed`, so restart `go run .` after changing it.
+The interface is in `web/`, embedded into the exe with `//go:embed`, so restart `go run .` after changing it. The page is served with a strict Content-Security-Policy: no inline scripts and no outside files.
 
 To test features that need administrator rights, use **Restart as admin** in the app, or start your terminal as administrator.
 
@@ -32,7 +32,10 @@ CI runs these on every push and pull request. Please run them before you open a 
 go vet ./...
 gofmt -l .        # must print nothing; fix with: gofmt -w .
 go test ./...
+node --check web/app.js   # the same for core.js and files.js
 ```
+
+CI also runs the tests with the race detector, which needs a 64-bit C compiler on Windows.
 
 Tests must only create, change or delete files inside `t.TempDir()`, and every delete-family call in a test must be preceded by `mustBeTemp` (see `helpers_test.go`). Never point a test at a real folder.
 
@@ -46,22 +49,28 @@ $env:GOARCH = "arm64"; go build -o NUL .; Remove-Item Env:GOARCH
 
 | File | What it does |
 |---|---|
-| `main.go` | Flags, the localhost HTTP server and its API, the per-run token, Restart as admin, the update check |
-| `cli.go` | The `scan` and `clean` commands and the help text |
+| `main.go` | Flags, start-up and detecting a copy that is already running |
+| `server.go` | The localhost HTTP server, its JSON API, the per-run token and the page rules |
+| `app.go` | The app core: measuring, cleaning, deleting, smart scan, running tasks |
+| `cli.go` | The commands and the help text |
 | `targets.go` | Every Cleanup item: paths, risk label, note, admin flag, process names |
 | `guard.go` | The safety guard (`protectedReason`) that every user-chosen delete must pass |
-| `folder.go` | Folder analyzer, duplicate finder and the guarded `deletePaths` |
+| `folder.go` | Folder analyzer, duplicate finder and the guarded deletes (`DeleteReq`) |
 | `search.go` | Whole-PC search |
-| `spacemap.go` | Space map of a drive |
+| `spacemap.go`, `insights.go` | Space map, its "Worth a look" lists and the treemap data |
 | `startup.go`, `reg.go` | Startup apps and the registry helpers they use |
-| `tools.go` | System tools and the weekly scheduled task |
-| `settings.go` | Data folder, custom folders and history |
+| `tools.go`, `schedule.go` | System tools and the scheduled cleanup |
+| `settings.go` | Data folder, settings and history |
+| `audit.go`, `export.go`, `space.go` | Audit log, CSV and JSON export, free space over time |
 | `fsutil.go` | Fast parallel listing, measuring and deleting |
 | `winapi.go`, `drives.go` | Thin wrappers over Windows APIs |
-| `web/index.html` | The whole interface |
+| `web/index.html`, `web/app.css` | The page and its styles |
+| `web/core.js` | Helpers, server calls, dialogs, background |
+| `web/files.js` | Space map, Folders, Search and deleting |
+| `web/app.js` | Pages, live updates, Overview, Cleanup, Startup, Tools, History, Settings, command palette |
 | `winres/` | Icon, manifest and file details for the exe |
 
-For performance work, these environment variables tune concurrency: `DC_ITEMS` (Cleanup items measured at once, default 8), `DC_WALK` (workers per folder walk, default 8) and `DC_HANDLES` (folder listings open at once, default 32). `DC_DEBUG=1` prints every folder listing that takes longer than a second.
+For performance work, these environment variables tune concurrency: `DC_ITEMS` (Cleanup items measured at once, default 8), `DC_WALK` (workers per folder walk, default 8) and `DC_HANDLES` (folder listings open at once; overrides **Scan speed** in Settings). `DC_DEBUG=1` prints every folder listing that takes longer than a second.
 
 ## Adding a cleanup item
 
@@ -86,7 +95,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/):
 feat(cleanup): add Unity editor cache
 fix(guard): refuse folders that contain a relocated Documents folder
 perf(fsutil): reuse listing buffers
-docs: explain the weekly schedule in the README
+docs: explain the schedule in the README
 ```
 
 Common types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`. Mark breaking changes with `!` (for example `feat(cli)!: rename --ids`).

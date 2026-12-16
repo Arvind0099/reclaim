@@ -29,6 +29,7 @@ var rootSystemFiles = map[string]bool{
 
 var rootSystemDirs = map[string]bool{
 	"system volume information": true, "recovery": true, "boot": true, "efi": true, "config.msi": true, "msocache": true,
+	"perflogs": true, "inetpub": true, // often empty, but Windows security updates rely on inetpub being there
 }
 
 // under reports whether p is base or inside base (case-insensitive).
@@ -265,6 +266,18 @@ func reasonFor(p string) string {
 			if d != "" && inside(d, p) {
 				return "Contains a protected folder (" + filepath.Base(filepath.Clean(d)) + ")"
 			}
+		}
+	}
+	list, err := userProtected()
+	if err != nil {
+		return err.Error()
+	}
+	for _, d := range list {
+		if under(p, d) {
+			return "You protected this folder (Settings > Protected folders)"
+		}
+		if inside(d, p) {
+			return "Contains a folder you protected (" + filepath.Base(d) + ")"
 		}
 	}
 	exe, data := ownPaths()

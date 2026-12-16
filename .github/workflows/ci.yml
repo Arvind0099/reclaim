@@ -54,9 +54,18 @@ jobs:
             exit 1
           fi
 
-      # Plain 'go test' on purpose: -race needs cgo and a C toolchain on Windows.
+      - name: Check the page scripts
+        run: for f in web/*.js; do node --check "$f"; done
+
       - name: go test
         run: go test ./...
+
+      # The app runs many scans side by side. The race detector needs cgo; the
+      # runner image has a 64-bit MinGW.
+      - name: go test with the race detector
+        env:
+          CGO_ENABLED: '1'
+        run: go test -race ./...
 
       - name: Build
         run: go build -trimpath -ldflags "-s -w" -o Reclaim.exe .
@@ -65,6 +74,9 @@ jobs:
         run: |
           ./Reclaim.exe version
           ./Reclaim.exe help
+          ./Reclaim.exe drives
+          ./Reclaim.exe analyze . --top 5
+          ./Reclaim.exe scan --json > /dev/null
 
       - name: Upload exe
         uses: actions/upload-artifact@v7

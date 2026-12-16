@@ -3,397 +3,151 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="reclaim-token" content="__TOKEN__">
 <title>Reclaim</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238b7cff'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M46 22a17 17 0 1 0 3 14' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M38 12l9 10-12 3' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='6' fill='white'/%3E%3C/svg%3E">
-<style>
-:root{
-  --bg:#080a12; --bg2:#0e111b; --panel:rgba(20,24,38,.82); --panel-solid:#141826; --panel2:#1a1f30; --line:#252b40; --line2:#30374f;
-  --text:#e8eaf3; --muted:#9aa1b8; --dim:#6b7290;
-  --accent:#8b7cff; --accent2:#22d3ee; --accent-soft:rgba(139,124,255,.14);
-  --safe:#34d399; --safe-soft:rgba(52,211,153,.13);
-  --warn:#fbbf24; --warn-soft:rgba(251,191,36,.13);
-  --danger:#f87171; --danger-soft:rgba(248,113,113,.13);
-  --shadow:0 10px 30px rgba(0,0,0,.35); --radius:14px;
-}
-html[data-theme=light]{
-  --bg:#f3f4fa; --bg2:#eceef6; --panel:rgba(255,255,255,.86); --panel-solid:#fff; --panel2:#f4f5fa; --line:#e3e6f0; --line2:#d4d8e6;
-  --text:#151827; --muted:#5b6178; --dim:#8a90a8;
-  --accent:#6d5dfc; --accent2:#0891b2; --accent-soft:rgba(109,93,252,.10);
-  --safe:#059669; --safe-soft:rgba(5,150,105,.10); --warn:#b45309; --warn-soft:rgba(217,119,6,.12);
-  --danger:#dc2626; --danger-soft:rgba(220,38,38,.10); --shadow:0 10px 30px rgba(20,24,40,.10);
-}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif}
-body{min-height:100vh}
-button{font:inherit;color:inherit}
-input,select{font:inherit}
-.wrap{max-width:1220px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
-svg{flex:none}
-#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
-
-/* header */
-header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(16px) saturate(1.3);border-bottom:1px solid var(--line)}
-.top .wrap{display:flex;align-items:center;gap:22px;padding-top:12px;padding-bottom:12px}
-.brand{display:flex;align-items:center;gap:11px;min-width:max-content}
-.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;box-shadow:0 6px 22px rgba(139,124,255,.45);animation:glow 4s ease-in-out infinite}
-@keyframes glow{50%{box-shadow:0 6px 30px rgba(34,211,238,.45)}}
-.logo svg{animation:turn 14s linear infinite}
-@keyframes turn{to{transform:rotate(360deg)}}
-.brand b{font-size:17px;letter-spacing:.3px;display:block}
-.brand small{color:var(--muted);font-size:12px}
-.drive{flex:1;min-width:0}
-.drive-line{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--muted);margin-bottom:6px}
-.drive-line strong{color:var(--text);font-weight:600}
-.dbar{height:10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;display:flex}
-.dbar .used{background:linear-gradient(90deg,var(--accent),#a78bfa);transition:width .8s cubic-bezier(.2,.8,.2,1)}
-.dbar .sel{background:repeating-linear-gradient(45deg,var(--safe),var(--safe) 5px,color-mix(in srgb,var(--safe) 60%,transparent) 5px,color-mix(in srgb,var(--safe) 60%,transparent) 10px);background-size:28px 28px;animation:stripes 1s linear infinite;transition:width .4s ease}
-@keyframes stripes{to{background-position:28px 0}}
-.dbar.crit .used{background:linear-gradient(90deg,#f97316,var(--danger))}
-.hdr-actions{display:flex;gap:8px;align-items:center}
-
-/* buttons & chips */
-.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);background:var(--panel-solid);padding:8px 13px;border-radius:10px;cursor:pointer;font-weight:500;transition:.15s;white-space:nowrap}
-.btn:hover{border-color:var(--accent);background:var(--panel2);transform:translateY(-1px)}
-.btn:active{transform:translateY(0)}
-.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
-.btn.primary{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%,var(--accent2)));border-color:transparent;color:#fff;box-shadow:0 6px 18px rgba(139,124,255,.30);background-size:200% 200%;animation:shift 6s ease infinite}
-@keyframes shift{50%{background-position:100% 50%}}
-.btn.primary:hover{filter:brightness(1.1)}
-.btn.danger{background:var(--danger);border-color:transparent;color:#fff}
-.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
-.btn.ghost:hover{color:var(--text);background:var(--panel2)}
-.btn.sm{padding:5px 10px;font-size:12.5px;border-radius:8px}
-.btn.admin{border-color:color-mix(in srgb,var(--accent) 50%,var(--line2));color:var(--accent)}
-.icon-btn{width:32px;height:32px;display:inline-grid;place-items:center;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;transition:.15s}
-.icon-btn:hover{background:var(--panel2);color:var(--text);border-color:var(--line)}
-.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;line-height:1.6}
-.chip.safe{background:var(--safe-soft);color:var(--safe)} .chip.caution{background:var(--warn-soft);color:var(--warn)}
-.chip.data{background:var(--danger-soft);color:var(--danger)} .chip.run{background:var(--warn-soft);color:var(--warn)}
-.chip.admin{background:var(--accent-soft);color:var(--accent)} .chip.muted{background:var(--panel2);color:var(--muted)}
-.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
-
-/* tabs */
-.tabs{display:flex;gap:2px;margin:18px 0 18px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
-.tab{background:none;border:none;padding:10px 13px;cursor:pointer;color:var(--muted);font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;gap:8px;align-items:center;white-space:nowrap;transition:color .15s}
-.tab svg{opacity:.75}
-.tab:hover{color:var(--text)}
-.tab.on{color:var(--text);border-color:var(--accent)}
-.tab.on svg{opacity:1;color:var(--accent)}
-.tab .count{font-size:11px;background:var(--panel2);border:1px solid var(--line);padding:0 7px;border-radius:99px;color:var(--muted)}
-section.view{animation:enter .35s cubic-bezier(.2,.8,.2,1)}
-@keyframes enter{from{opacity:0;transform:translateY(8px)}}
-
-/* cards */
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
-.card{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
-.stat{position:relative;overflow:hidden;transition:transform .2s,border-color .2s}
-.stat:hover{transform:translateY(-2px);border-color:var(--line2)}
-.stat .k{color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.6px}
-.stat .v{font-size:24px;font-weight:700;margin-top:4px;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
-.stat .s{color:var(--dim);font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stat.hl{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 18%,var(--panel-solid)),var(--panel));border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
-.stat.hl::after{content:"";position:absolute;inset:-60% -30% auto auto;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--accent2) 30%,transparent),transparent 70%);animation:float 8s ease-in-out infinite}
-@keyframes float{50%{transform:translate(-30px,30px)}}
-
-/* toolbar */
-.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
-.search{flex:1;min-width:200px;display:flex;align-items:center;gap:8px;background:var(--panel-solid);border:1px solid var(--line);border-radius:10px;padding:0 12px;transition:.15s}
-.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-.search input{flex:1;background:none;border:none;outline:none;color:var(--text);padding:9px 0;min-width:0}
-.seg{display:inline-flex;background:var(--panel-solid);border:1px solid var(--line);border-radius:10px;padding:3px}
-.seg button{background:none;border:none;padding:5px 11px;border-radius:7px;cursor:pointer;color:var(--muted);font-weight:600;font-size:12.5px;transition:.15s}
-.seg button.on{background:var(--panel2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
-select.sel,input.inp{background:var(--panel-solid);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px 10px;outline:none}
-input.inp:focus,select.sel:focus{border-color:var(--accent)}
-
-/* cleanup groups */
-.group{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;animation:enter .4s both}
-.ghead{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;user-select:none}
-.ghead:hover{background:var(--panel2)}
-.gicon{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
-.gtitle{flex:1;min-width:0}
-.gtitle b{font-size:14.5px}
-.gtitle small{display:block;color:var(--muted);font-size:12px}
-.gsize{font-weight:700;font-variant-numeric:tabular-nums}
-.chev{transition:transform .2s;color:var(--dim)}
-.group.closed .chev{transform:rotate(-90deg)}
-.group.closed .rows{display:none}
-.rows{border-top:1px solid var(--line)}
-.row{display:grid;grid-template-columns:28px minmax(0,1fr) 150px 86px 36px;gap:12px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line);transition:background .15s}
-.row:last-child{border-bottom:none}
-.row:hover{background:var(--panel2)}
-.row.sel{background:color-mix(in srgb,var(--accent) 8%,transparent)}
-.row.dim{opacity:.55}
-.rname{font-weight:600;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
-.rnote{color:var(--muted);font-size:12.5px;margin-top:2px}
-.rstat{font-size:12px;margin-top:3px;display:flex;align-items:center;gap:6px}
-.ok{color:var(--safe)} .err{color:var(--danger)} .wtxt{color:var(--warn)}
-.sbar{height:6px;border-radius:99px;background:var(--panel2);overflow:hidden}
-.sbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s cubic-bezier(.2,.8,.2,1)}
-.sbar.safe i{background:linear-gradient(90deg,var(--safe),var(--accent2))}
-.sbar.caution i{background:linear-gradient(90deg,var(--warn),#fb923c)}
-.sbar.data i{background:linear-gradient(90deg,var(--danger),#fb7185)}
-.rsize{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-
-/* checkbox & switch */
-.cb{position:relative;display:inline-grid;place-items:center;width:20px;height:20px;cursor:pointer}
-.cb input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.cb span{width:18px;height:18px;border-radius:6px;border:1.6px solid var(--line2);background:var(--bg2);display:grid;place-items:center;transition:.15s}
-.cb input:checked + span,.cb.mixed span{background:var(--accent);border-color:var(--accent);transform:scale(1.05)}
-.cb input:checked + span::after{content:"";width:9px;height:5px;border:2px solid #fff;border-top:none;border-right:none;transform:rotate(-45deg) translate(1px,-1px)}
-.cb.mixed span::after{content:"";width:9px;height:2px;background:#fff;border-radius:2px}
-.cb input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
-.cb input:disabled + span{opacity:.35}
-.toggle{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--muted);user-select:none}
-.toggle input{display:none}
-.toggle .tr{width:34px;height:20px;border-radius:99px;background:var(--line2);position:relative;transition:.2s;flex:none}
-.toggle .tr::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.2s cubic-bezier(.3,1.6,.6,1)}
-.toggle input:checked + .tr{background:var(--danger)}
-.toggle.on-good input:checked + .tr{background:var(--safe)}
-.toggle.on-accent input:checked + .tr{background:var(--accent)}
-.toggle input:checked + .tr::after{left:17px}
-.toggle input:disabled + .tr{opacity:.4}
-
-/* misc */
-.skel{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--panel2),var(--line),var(--panel2));background-size:200% 100%;animation:sh 1.2s infinite}
-@keyframes sh{to{background-position:-200% 0}}
-.spin{width:13px;height:13px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--accent);animation:sp .7s linear infinite;display:inline-block;vertical-align:-2px}
-@keyframes sp{to{transform:rotate(360deg)}}
-.actionbar{position:sticky;bottom:14px;z-index:15;margin-top:16px;display:flex;align-items:center;gap:14px;background:color-mix(in srgb,var(--panel-solid) 88%,transparent);backdrop-filter:blur(14px);border:1px solid var(--line2);border-radius:16px;padding:12px 14px 12px 18px;box-shadow:var(--shadow)}
-.actionbar .info{flex:1;min-width:0}
-.actionbar .big{font-size:17px;font-weight:700}
-.actionbar .sub{font-size:12.5px;color:var(--muted)}
-.table{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:var(--radius);overflow:clip}
-.trow{display:grid;grid-template-columns:28px minmax(0,1fr) 130px 160px 112px 36px;gap:12px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line)}
-.trow:last-child{border-bottom:none}
-.trow:not(.th):hover{background:var(--panel2)}
-.trow.sel{background:color-mix(in srgb,var(--accent) 8%,transparent)}
-.th{background:var(--panel2);font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;position:sticky;top:var(--hdr,58px);z-index:5}
-.th .sort{cursor:pointer;user-select:none;display:inline-flex;align-items:center;gap:4px}
-.th .sort:hover{color:var(--text)}
-.fname{display:flex;align-items:center;gap:10px;min-width:0}
-.ficon{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;font-size:11px;font-weight:800}
-.ftext{min-width:0}
-.ftext b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ftext small{display:block;color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fsize{display:flex;flex-direction:column;gap:5px}
-.fsize span{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
-.fdate{color:var(--muted);font-size:12.5px}
-.more{padding:12px;text-align:center}
-.tbar{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--panel2);margin:12px 0}
-.tbar i{display:block;height:100%;transition:opacity .2s;cursor:pointer}
-.tbar i:hover{opacity:.8}
-.legend{display:flex;flex-wrap:wrap;gap:8px}
-.lg{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:12.5px}
-.lg:hover{border-color:var(--line2)}
-.lg.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.lg i{width:9px;height:9px;border-radius:3px}
-.dgroup{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;overflow:hidden}
-.dhead{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--panel2);border-bottom:1px solid var(--line);font-size:13px}
-.dhead b{flex:1}
-.drow{display:grid;grid-template-columns:28px minmax(0,1fr) 112px 70px 36px;gap:12px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}
-.drow:last-child{border-bottom:none}
-.empty{text-align:center;padding:52px 20px;background:var(--panel);backdrop-filter:blur(10px);border:1px dashed var(--line2);border-radius:var(--radius)}
-.empty h3{margin:12px 0 6px;font-size:18px}
-.empty p{color:var(--muted);margin:0 auto 18px;max-width:560px}
-.hero-ic{width:62px;height:62px;border-radius:18px;margin:0 auto;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);animation:bob 3s ease-in-out infinite}
-@keyframes bob{50%{transform:translateY(-5px)}}
-.progress{height:6px;border-radius:99px;background:var(--panel2);overflow:hidden;max-width:380px;margin:16px auto 0}
-.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s}
-.progress.indet i{width:35%!important;animation:ind 1.1s ease-in-out infinite}
-@keyframes ind{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.pchip{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel-solid);cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);transition:.15s}
-.pchip:hover{color:var(--text);border-color:var(--accent);transform:translateY(-1px)}
-.pchip.on{color:var(--text);border-color:var(--accent);background:var(--accent-soft)}
-.form{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:12px}
-.form label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted);font-weight:600}
-.form .wide{grid-column:span 3}
-.form .full{grid-column:1/-1}
-.liveline{display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:10px;font-variant-numeric:tabular-nums}
-.liveline b{color:var(--text)}
-
-/* modal / toast */
-.scrim{position:fixed;inset:0;background:rgba(5,7,12,.6);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
-.scrim.show{display:flex;animation:fd .15s}
-@keyframes fd{from{opacity:0}}
-.modal{background:var(--panel-solid);border:1px solid var(--line2);border-radius:18px;max-width:600px;width:100%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(0,0,0,.5);animation:pop .22s cubic-bezier(.2,1.2,.4,1)}
-@keyframes pop{from{transform:translateY(10px) scale(.97);opacity:0}}
-.modal header{padding:18px 20px 4px}
-.modal h2{margin:0;font-size:18px}
-.modal .body{padding:10px 20px;overflow:auto}
-.modal footer{padding:14px 20px 18px;display:flex;justify-content:flex-end;gap:10px;border-top:1px solid var(--line)}
-.mlist{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:8px 0}
-.mitem{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px}
-.mitem:last-child{border-bottom:none}
-.mitem span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mitem span:last-child{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.alert{display:flex;gap:10px;padding:10px 12px;border-radius:11px;font-size:13px;margin:10px 0}
-.alert.warn{background:var(--warn-soft);color:var(--warn)} .alert.danger{background:var(--danger-soft);color:var(--danger)} .alert.info{background:var(--accent-soft);color:var(--accent)}
-.alert p{margin:0;color:var(--text)} .alert b{display:block}
-.toasts{position:fixed;right:20px;bottom:20px;z-index:60;display:flex;flex-direction:column;gap:10px}
-.toast{background:var(--panel-solid);border:1px solid var(--line2);border-left:4px solid var(--safe);border-radius:12px;padding:12px 16px;box-shadow:var(--shadow);min-width:260px;max-width:400px;animation:slide .3s cubic-bezier(.2,1.2,.4,1)}
-@keyframes slide{from{transform:translateX(30px);opacity:0}}
-.toast.err{border-left-color:var(--danger)} .toast b{display:block} .toast span{color:var(--muted);font-size:12.5px}
-
-/* history, map, startup, tools */
-.hitem{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
-.hitem:last-child{border-bottom:none}
-.hbig{font-size:18px;font-weight:700;color:var(--safe);font-variant-numeric:tabular-nums}
-.hdate{color:var(--muted);font-size:12.5px;min-width:130px}
-.hnames{font-size:13px;color:var(--muted)}
-.crumbs{flex:1;min-width:0;display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:13.5px}
-.crumbs button{background:none;border:none;color:var(--muted);cursor:pointer;padding:5px 8px;border-radius:7px;font-weight:600}
-.crumbs button:hover{background:var(--panel2);color:var(--text)}
-.crumbs button:last-child{color:var(--text)}
-.crumbs .sep{color:var(--dim)}
-.mrow{display:grid;grid-template-columns:minmax(0,1fr) 220px 92px 120px 36px;gap:14px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .15s}
-.mrow:last-child{border-bottom:none}
-.mrow:hover{background:var(--panel2)}
-.mrow.nodrill{cursor:default}
-.mbar{height:8px;border-radius:99px;background:var(--panel2);overflow:hidden;position:relative}
-.mbar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));animation:grow .7s cubic-bezier(.2,.8,.2,1)}
-@keyframes grow{from{width:0!important}}
-.mbar b{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--warn);opacity:.9}
-.mpct{color:var(--dim);font-size:12px;text-align:right}
-.mrow{grid-template-columns:28px minmax(0,1fr) 220px 92px 120px 36px}
-.mrow.sel{background:color-mix(in srgb,var(--accent) 8%,transparent)}
-.acc{color:var(--accent)}
-.mpick{padding:14px 16px;margin-bottom:14px}
-.mpick-head{display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
-.mpick-head > div:first-child{flex:1;min-width:220px}
-.mpick-head small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
-.mpick-act{display:flex;gap:8px}
-.mgl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);align-self:center;margin:0 2px 0 8px}
-.mgl:first-child{margin-left:0}
-.mtypes{padding:14px 16px;margin-bottom:14px}
-.mtypes-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.mtypes-head small{color:var(--muted);font-size:12.5px}
-.icon-btn.nav{width:34px;height:34px}
-.icon-btn.nav:disabled{opacity:.3;cursor:default;pointer-events:none}
-.trow.mb{grid-template-columns:28px minmax(0,1fr) 110px 112px 36px}
-.trow:has(input[data-dsel],input[data-ssel],input[data-msel]:not(:disabled)),.drow{cursor:pointer}
-.mapdock{position:sticky;bottom:14px;z-index:15;margin-top:16px;animation:pop .25s cubic-bezier(.2,.8,.2,1)}
-.mapdock .actionbar{position:static;margin-top:0}
-.mtray{max-height:min(320px,40vh);overflow:auto;margin-bottom:8px;background:color-mix(in srgb,var(--panel-solid) 94%,transparent);backdrop-filter:blur(14px);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow);animation:pop .2s}
-.titem{display:grid;grid-template-columns:minmax(0,1fr) 90px 30px;gap:10px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--line)}
-.titem:last-child{border-bottom:none}
-.titem a{color:var(--muted);cursor:pointer}
-.titem a:hover{color:var(--accent)}
-.xbtn{background:none;border:none;color:inherit;cursor:pointer;font-size:14px;line-height:1;padding:0 2px;margin-left:4px}
-.srow{display:grid;grid-template-columns:44px minmax(0,1fr) 170px 36px;gap:14px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line)}
-.srow:last-child{border-bottom:none}
-.srow.off .ftext b{color:var(--muted)}
-.tgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.tcard{display:flex;flex-direction:column;gap:8px}
-.tcard h4{margin:0;font-size:14.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.tcard p{margin:0;color:var(--muted);font-size:12.5px;flex:1}
-.tcard .foot{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.tcard pre{margin:0;max-height:220px;overflow:auto;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.5 Consolas,monospace;white-space:pre-wrap;color:var(--muted)}
-.gtitle2{margin:22px 0 10px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--dim)}
-.kbd{font:12px Consolas,monospace;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
-footer.foot{color:var(--dim);font-size:12px;text-align:center;padding:26px 0 40px}
-footer.foot a{color:var(--muted)}
-.hidden{display:none!important}
-@media (max-width:900px){
-  .stats{grid-template-columns:repeat(2,1fr)} .tgrid{grid-template-columns:1fr} .form{grid-template-columns:repeat(2,1fr)} .form .wide{grid-column:1/-1}
-  .row{grid-template-columns:28px minmax(0,1fr) 80px 32px} .row .sbar{display:none}
-  .trow{grid-template-columns:28px minmax(0,1fr) 90px 32px} .trow > :nth-child(3),.trow > :nth-child(5){display:none}
-  .mrow{grid-template-columns:28px minmax(0,1fr) 90px 32px} .mrow > :nth-child(3),.mrow > :nth-child(5){display:none}
-  .trow.mb{grid-template-columns:28px minmax(0,1fr) 80px 32px} .trow.mb > :nth-child(3),.trow.mb > :nth-child(5){display:unset} .trow.mb > :nth-child(4){display:none}
-  .top .wrap{flex-wrap:wrap} .drive{order:3;flex-basis:100%}
-}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-html.still *{animation:none!important}
-</style>
+<link rel="stylesheet" href="/app.css">
+<script src="/core.js" defer></script>
+<script src="/files.js" defer></script>
+<script src="/app.js" defer></script>
 </head>
 <body>
-<canvas id="bg"></canvas>
-<header class="top">
-  <div class="wrap">
-    <div class="brand">
-      <div class="logo"><svg width="22" height="22" viewBox="0 0 64 64"><path d="M46 22a17 17 0 1 0 3 14" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/><path d="M38 12l9 10-12 3" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="6" fill="#fff"/></svg></div>
-      <div><b>Reclaim</b><small id="verLine">Disk cleanup for Windows</small></div>
-    </div>
+<canvas id="bg" aria-hidden="true"></canvas>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app">
+<aside class="side">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 64 64"><path d="M46 22a17 17 0 1 0 3 14" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/><path d="M38 12l9 10-12 3" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="6" fill="#fff"/></svg></div>
+    <div class="brand-t"><b>Reclaim</b><small id="verLine">&nbsp;</small></div>
+  </div>
+  <nav id="tabs" aria-label="Sections"></nav>
+  <div class="side-foot">
+    <button class="nav" id="actBtn" data-act="activity" aria-haspopup="dialog" aria-expanded="false" title="Activity"><span class="ic" data-ic="activity"></span><span class="t">Activity</span><span class="count hidden" id="actCount"></span></button>
+    <button class="nav" data-act="settings" title="Settings"><span class="ic" data-ic="gear"></span><span class="t">Settings</span></button>
+    <button class="nav" data-act="quit" title="Quit Reclaim"><span class="ic" data-ic="power"></span><span class="t">Quit</span></button>
+  </div>
+</aside>
+
+<div class="page">
+  <header class="top">
+    <h1 id="title">Overview</h1>
     <div class="drive">
       <div class="drive-line"><span><strong id="dFree">–</strong> free of <span id="dTotal">–</span> on <span id="dLetter">C</span>:</span><span id="dAfter"></span></div>
-      <div class="dbar" id="dBar"><div class="used" id="dUsed" style="width:0"></div><div class="sel" id="dSel" style="width:0"></div></div>
+      <div class="dbar" id="dBar"><div class="used" id="dUsed"></div><div class="sel" id="dSel"></div></div>
     </div>
-    <div class="hdr-actions">
-      <span class="chip admin hidden" id="adminChip" title="Running as administrator"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Admin</span>
-      <button class="btn sm admin hidden" id="elevate" title="Restart with administrator rights to clean Windows folders and run system tools"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Restart as admin</button>
-      <button class="btn sm" id="rescan" title="Scan again"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>Rescan</button>
-      <button class="icon-btn" id="settingsBtn" title="Settings"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-      <button class="icon-btn" id="stop" title="Quit Reclaim"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
+    <div class="hdr">
+      <button class="cmdk" data-act="palette" title="Find any command (Ctrl+K)"><span class="ic" data-ic="search"></span><span class="t">Commands</span><kbd>Ctrl K</kbd></button>
+      <span class="chip admin hidden" id="adminChip" title="Running as administrator"><span class="ic" data-ic="shield"></span>Admin</span>
+      <button class="btn sm hidden" id="elevate" data-act="elevate" title="Restart with administrator rights to clean Windows folders and run system tools"><span class="ic" data-ic="shield"></span><span class="t">Restart as admin</span></button>
+      <button class="btn sm" data-act="rescan" title="Scan again"><span class="ic" data-ic="refresh"></span><span class="t">Rescan</span></button>
     </div>
-  </div>
-</header>
+  </header>
+  <div class="offline hidden" id="offline" role="alert"></div>
+  <div class="offline hidden" id="problem" role="alert"></div>
 
-<div class="wrap">
-  <nav class="tabs" id="tabs">
-    <button class="tab on" data-tab="cleanup"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Cleanup <span class="count" id="tcClean">…</span></button>
-    <button class="tab" data-tab="folders"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Folders <span class="count" id="tcFd">scan</span></button>
-    <button class="tab" data-tab="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search</button>
-    <button class="tab" data-tab="map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/></svg>Space map <span class="count hidden" id="tcMap"></span></button>
-    <button class="tab" data-tab="startup"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Startup</button>
-    <button class="tab" data-tab="tools"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>Tools</button>
-    <button class="tab" data-tab="history"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 8v4l3 2"/><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3 9M3 4v5h5"/></svg>History</button>
-  </nav>
+  <main id="main" tabindex="-1">
+
+  <!-- ===================== OVERVIEW ===================== -->
+  <section id="v-overview" class="view">
+    <div id="ovSmart"></div>
+    <div id="ovFound"></div>
+    <div class="cols">
+      <div class="card" id="ovTrend"></div>
+      <div class="card" id="ovDrives"></div>
+    </div>
+    <div class="card" id="ovRecent"></div>
+  </section>
 
   <!-- ===================== CLEANUP ===================== -->
-  <section id="v-cleanup" class="view">
+  <section id="v-cleanup" class="view hidden">
     <div class="stats">
       <div class="card stat hl"><div class="k">Reclaimable</div><div class="v" id="sTotal">–</div><div class="s" id="sTotalSub">Scanning…</div></div>
       <div class="card stat"><div class="k">Safe to clean</div><div class="v ok" id="sSafe">–</div><div class="s">No data you'd miss</div></div>
       <div class="card stat"><div class="k">Selected</div><div class="v" id="sSel">0 B</div><div class="s" id="sSelSub">Nothing selected</div></div>
-      <div class="card stat"><div class="k">Freed this session</div><div class="v" id="sFreed">0 B</div><div class="s" id="sFreedSub">Space removed by cleanups</div></div>
+      <div class="card stat"><div class="k">Freed this session</div><div class="v" id="sFreed">0 B</div><div class="s">Since Reclaim was started</div></div>
     </div>
     <div class="toolbar">
-      <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--dim)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="Filter items…  (e.g. chrome, cache, gradle)"></label>
-      <div class="seg" id="riskSeg"><button data-r="all" class="on">All</button><button data-r="safe">Safe</button><button data-r="caution">Caution</button><button data-r="data">Deletes data</button></div>
-      <button class="btn sm" id="selSafe">Select all safe</button>
-      <button class="btn sm ghost" id="selNone">Clear</button>
-      <button class="btn sm ghost" id="expandAll">Collapse all</button>
+      <label class="search"><span class="ic" data-ic="search"></span><input id="q" data-filter placeholder="Filter items, for example chrome or gradle" aria-label="Filter cleanup items"></label>
+      <div class="seg" id="riskSeg" role="group" aria-label="Risk"><button data-act="risk" data-arg="all" class="on">All</button><button data-act="risk" data-arg="safe">Safe</button><button data-act="risk" data-arg="caution">Caution</button><button data-act="risk" data-arg="data">Deletes data</button></div>
+      <button class="btn sm" data-act="selSafe">Select all safe</button>
+      <button class="btn sm ghost" data-act="selNone">Clear</button>
+      <button class="btn sm ghost" data-act="collapseAll" id="expandAll">Collapse all</button>
+      <button class="icon-btn" data-act="export" data-arg="cleanup" title="Export this list" aria-label="Export this list"><span class="ic" data-ic="download"></span></button>
     </div>
     <div id="groups"></div>
     <div class="actionbar">
-      <div class="info"><div class="big" id="abBig">Select items to clean</div><div class="sub" id="abSub">Tip: "Select all safe" picks everything that won't lose data.</div></div>
-      <button class="btn primary" id="cleanBtn" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Clean selected</button>
+      <div class="info"><div class="big" id="abBig">Select items to clean</div><div class="sub" id="abSub"></div></div>
+      <button class="btn hidden" id="stopJob" data-act="cancelTask" data-arg="clean">Stop</button>
+      <button class="btn primary" id="cleanBtn" data-act="clean" disabled><span class="ic" data-ic="trash"></span>Clean selected</button>
+    </div>
+  </section>
+
+  <!-- ===================== SPACE MAP ===================== -->
+  <section id="v-map" class="view hidden">
+    <div class="card mpick">
+      <div class="headline">
+        <div><b>Choose what to map</b><small>Pick one or more drives and folders. They are mapped together. Double-click one to map only that.</small></div>
+        <div class="acts"><button class="btn sm ghost" data-act="mapAllDrives" id="mAllDrives">All drives</button><button class="btn primary" data-act="mapGo" id="mapGo" disabled>Map</button></div>
+      </div>
+      <div class="chips" id="mapDrives"></div>
+    </div>
+    <div id="mapEmpty"></div>
+    <div id="mapMain" class="hidden">
+      <div id="mapInsights"></div>
+      <div class="toolbar">
+        <button class="icon-btn" data-act="mapBack" id="mBack" title="Back (Alt+←)" aria-label="Back" disabled><span class="ic" data-ic="back"></span></button>
+        <button class="icon-btn" data-act="mapUp" id="mUp" title="Up one folder (Alt+↑)" aria-label="Up one folder" disabled><span class="ic" data-ic="up"></span></button>
+        <nav class="crumbs" id="crumbs" aria-label="Folder path"></nav>
+        <button class="btn sm" data-act="mapSelHere" id="mSelHere">Select whole folder</button>
+        <div class="seg" id="mapView" role="group" aria-label="View"><button data-act="mapView" data-arg="list" class="on">List</button><button data-act="mapView" data-arg="tree">Treemap</button></div>
+        <div class="seg" id="mapSort" role="group" aria-label="Sort"><button data-act="mapSort" data-arg="total" class="on">Biggest</button><button data-act="mapSort" data-arg="recent">Growing</button></div>
+      </div>
+      <div class="stats" id="mapStats"></div>
+      <div class="card tcard2" id="mapTypes"></div>
+      <div id="mapTree" class="hidden"></div>
+      <div class="table" id="mapList" data-range="map"></div>
+      <div class="toolbar mt">
+        <div class="seg" id="mBigSeg" role="group" aria-label="Big files"><button data-act="mapDeep" data-arg="0" class="on">Big files here</button><button data-act="mapDeep" data-arg="1">Biggest anywhere below</button></div>
+        <span id="mCatChip"></span>
+      </div>
+      <div id="mapBig" data-range="big"></div>
+      <div class="mapdock hidden" id="mapDock">
+        <div class="mtray hidden" id="mTray"></div>
+        <div class="actionbar">
+          <div class="info"><div class="big" id="mBig"></div><div class="sub" id="mSub"></div></div>
+          <button class="btn sm ghost" data-act="mapTray" id="mShow">Show selected</button>
+          <button class="btn sm ghost" data-act="mapClear" id="mClear">Clear</button>
+          <label class="toggle" title="Skip the Recycle Bin and free the space right away"><input type="checkbox" id="mPerm"><span class="tr"></span>Delete permanently</label>
+          <button class="btn primary" data-act="mapDelete" id="mDelete" disabled>Move to Recycle Bin</button>
+        </div>
+      </div>
     </div>
   </section>
 
   <!-- ===================== FOLDERS ===================== -->
   <section id="v-folders" class="view hidden">
-    <div class="chips" id="fdPlaces"></div>
-    <div id="fdEmpty" class="empty">
-      <div class="hero-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
-      <h3>Analyze any folder</h3>
-      <p id="fdEmptyText">Pick a folder above. Reclaim lists everything in it by size, groups files by type and finds duplicate files by content.</p>
-      <div class="progress indet hidden" id="fdProg"><i></i></div>
+    <div class="card mpick">
+      <div class="headline"><div><b>Analyze folders</b><small>Click as many as you like. They are analyzed at the same time and stay open below.</small></div></div>
+      <div class="chips" id="fdPlaces"></div>
     </div>
+    <div class="strip hidden" id="fdStrip"></div>
+    <div id="fdEmpty"></div>
     <div id="fdMain" class="hidden">
-      <div class="stats">
-        <div class="card stat hl"><div class="k" id="fdName">Folder size</div><div class="v" id="dTotalSz">–</div><div class="s" id="dTotalSub"></div></div>
-        <div class="card stat"><div class="k">Older than 1 year</div><div class="v" id="dOld">–</div><div class="s" id="dOldSub"></div></div>
-        <div class="card stat"><div class="k">Biggest type</div><div class="v" id="dVid">–</div><div class="s" id="dVidSub"></div></div>
-        <div class="card stat"><div class="k">Duplicates</div><div class="v" id="dDup">–</div><div class="s" id="dDupSub">Not checked yet</div></div>
-      </div>
-      <div class="card" style="margin-bottom:14px">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b>By file type</b><span style="color:var(--muted);font-size:12.5px">Click a type to filter</span></div>
-        <div class="tbar" id="tbar"></div><div class="legend" id="legend"></div>
-      </div>
+      <div class="stats" id="fdStats"></div>
+      <div class="card tcard2" id="fdTypes"></div>
       <div class="toolbar">
-        <div class="seg" id="viewSeg"><button data-v="top" class="on">Folders & files</button><button data-v="files">Largest files</button><button data-v="dups">Duplicates</button></div>
-        <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--dim)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="dq" placeholder="Filter names…"></label>
-        <select class="sel" id="dAge"><option value="0">Any age</option><option value="30">Older than 1 month</option><option value="180">Older than 6 months</option><option value="365">Older than 1 year</option><option value="730">Older than 2 years</option></select>
-        <select class="sel" id="dMin"><option value="0">Any size</option><option value="10485760">Over 10 MB</option><option value="104857600">Over 100 MB</option><option value="524288000">Over 500 MB</option><option value="1073741824">Over 1 GB</option></select>
-        <button class="btn sm ghost" id="dRescan">Rescan</button>
+        <div class="seg" id="viewSeg" role="group" aria-label="View"><button data-act="fdView" data-arg="top" class="on">Folders &amp; files</button><button data-act="fdView" data-arg="files">Largest files</button><button data-act="fdView" data-arg="dups">Duplicates</button></div>
+        <label class="search"><span class="ic" data-ic="search"></span><input id="dq" data-filter placeholder="Filter names" aria-label="Filter names"></label>
+        <select class="sel" id="dAge" aria-label="Age"><option value="0">Any age</option><option value="30">Older than 1 month</option><option value="180">Older than 6 months</option><option value="365">Older than 1 year</option><option value="730">Older than 2 years</option></select>
+        <select class="sel" id="dMin" aria-label="Size"><option value="0">Any size</option><option value="10485760">Over 10 MB</option><option value="104857600">Over 100 MB</option><option value="524288000">Over 500 MB</option><option value="1073741824">Over 1 GB</option></select>
+        <button class="icon-btn" data-act="fdExport" title="Export this list" aria-label="Export this list"><span class="ic" data-ic="download"></span></button>
       </div>
       <div id="fdList"></div>
       <div class="actionbar">
         <div class="info"><div class="big" id="fdBig">Select files or folders</div><div class="sub" id="fdSub"></div></div>
         <label class="toggle" title="Skip the Recycle Bin and free the space right away"><input type="checkbox" id="perm"><span class="tr"></span>Delete permanently</label>
-        <button class="btn primary" id="fdDelete" disabled>Move to Recycle Bin</button>
+        <button class="btn primary" id="fdDelete" data-act="fdDelete" disabled>Move to Recycle Bin</button>
       </div>
     </div>
   </section>
@@ -401,76 +155,25 @@ html.still *{animation:none!important}
   <!-- ===================== SEARCH ===================== -->
   <section id="v-search" class="view hidden">
     <div class="chips" id="presets"></div>
-    <div class="card" style="margin-bottom:14px">
-      <div class="form">
-        <label class="wide">Name contains<input class="inp" id="sq" placeholder="e.g.  backup   or   *.iso;*.vhdx   (leave empty for any name)"></label>
-        <label>Match<select class="sel" id="sMode"><option value="contains">Contains words</option><option value="glob">Wildcard (*.ext)</option><option value="regex">Regular expression</option></select></label>
-        <label class="wide" style="grid-column:span 2">Look in<select class="sel" id="sRoot"></select></label>
-        <label>Find<select class="sel" id="sKind"><option value="files">Files</option><option value="folders">Folders</option><option value="any">Files & folders</option><option value="empty">Empty folders</option></select></label>
-        <label>Bigger than<select class="sel" id="sMin"><option value="0">Any size</option><option value="1048576">1 MB</option><option value="10485760">10 MB</option><option value="104857600">100 MB</option><option value="524288000">500 MB</option><option value="1073741824">1 GB</option><option value="5368709120">5 GB</option></select></label>
-        <label>Last changed<select class="sel" id="sAge"><option value="0">Any time</option><option value="o30">Over 1 month ago</option><option value="o180">Over 6 months ago</option><option value="o365">Over 1 year ago</option><option value="n1">In the last day</option><option value="n7">In the last 7 days</option></select></label>
-        <label>File types<input class="inp" id="sExt" placeholder="mp4, mkv, zip"></label>
-        <label style="justify-content:flex-end"><span class="toggle on-accent" title="Also search C:\Windows and system folders (nothing there can be deleted)"><input type="checkbox" id="sSys"><span class="tr"></span>Include Windows</span></label>
-        <label style="justify-content:flex-end"><button class="btn primary" id="sGo" style="justify-content:center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search</button></label>
-      </div>
-    </div>
-    <div id="srBody"><div class="empty"><div class="hero-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div><h3>Search your whole PC</h3><p>Find huge files, old installers, forgotten videos, empty folders and developer junk like node_modules anywhere on any drive. Start with a preset above.</p></div></div>
-  </section>
-
-  <!-- ===================== SPACE MAP ===================== -->
-  <section id="v-map" class="view hidden">
-    <div class="card mpick">
-      <div class="mpick-head">
-        <div><b>Choose what to map</b><small>Pick one or more drives and folders: they are mapped together. Double-click one to map only that.</small></div>
-        <div class="mpick-act"><button class="btn sm ghost" id="mAllDrives">All drives</button><button class="btn primary" id="mapGo" disabled>Map</button></div>
-      </div>
-      <div class="chips" id="mapDrives" style="margin:0"></div>
-    </div>
-    <div id="mapEmpty" class="empty">
-      <div class="hero-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="8" height="10" rx="1.5"/><rect x="13" y="3" width="8" height="6" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="15" width="8" height="6" rx="1.5"/></svg></div>
-      <h3 id="mapEmptyTitle">See where all the space goes</h3>
-      <p id="mapEmptyText">Map every folder by size, see which file types fill it and what grew in the last 7 days. Tick folders and big files on any level, then delete them together.</p>
-      <div class="progress indet hidden" id="mapProg"><i></i></div>
-    </div>
-    <div id="mapMain" class="hidden">
-      <div class="stats">
-        <div class="card stat hl"><div class="k">This folder</div><div class="v" id="mTotal">–</div><div class="s" id="mTotalSub"></div></div>
-        <div class="card stat"><div class="k">Written in last 7 days</div><div class="v wtxt" id="mRecent">–</div><div class="s">New or changed files: what is growing</div></div>
-        <div class="card stat"><div class="k">Files</div><div class="v" id="mFiles">–</div><div class="s" id="mFilesSub"></div></div>
-        <div class="card stat"><div class="k">Scan</div><div class="v" id="mScanTime" style="font-size:20px">–</div><div class="s" id="mScanSub"></div></div>
-      </div>
-      <div class="card mtypes"><div class="mtypes-head"><b>What fills this folder</b><small>Click a type to list its biggest files anywhere in here</small></div><div class="tbar" id="mTbar"></div><div class="legend" id="mLegend"></div></div>
-      <div class="toolbar">
-        <button class="icon-btn nav" id="mBack" title="Back (Alt+←)" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
-        <button class="icon-btn nav" id="mUp" title="Up one folder (Alt+↑)" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
-        <div class="crumbs" id="crumbs"></div>
-        <button class="btn sm" id="mSelHere">Select whole folder</button>
-        <div class="seg" id="mapSort"><button data-s="total" class="on">Biggest</button><button data-s="recent">Growing (7 days)</button></div>
-        <button class="btn sm ghost" id="mapRescan">Rescan</button>
-      </div>
-      <div class="table" id="mapList"></div>
-      <div class="toolbar" style="margin-top:16px">
-        <div class="seg" id="mBigSeg"><button data-deep="0" class="on">Big files here</button><button data-deep="1">Biggest anywhere below</button></div>
-        <span id="mCatChip"></span>
-      </div>
-      <div id="mapBig"></div>
-      <div class="mapdock hidden" id="mapDock">
-        <div class="mtray hidden" id="mTray"></div>
-        <div class="actionbar">
-          <div class="info"><div class="big" id="mBig"></div><div class="sub" id="mSub"></div></div>
-          <button class="btn sm ghost" id="mShow">Show selected</button>
-          <button class="btn sm ghost" id="mClear">Clear</button>
-          <label class="toggle" title="Skip the Recycle Bin and free the space right away"><input type="checkbox" id="mPerm"><span class="tr"></span>Delete permanently</label>
-          <button class="btn primary" id="mDelete" disabled>Move to Recycle Bin</button>
-        </div>
-      </div>
-    </div>
+    <form class="card form" id="sForm">
+      <label class="wide">Name<input class="inp" id="sq" placeholder="backup  or  *.iso;*.vhdx  (empty: any name)"></label>
+      <label>Match<select class="sel" id="sMode"><option value="contains">Contains words</option><option value="glob">Wildcard (*.ext)</option><option value="regex">Regular expression</option></select></label>
+      <label class="wide2">Look in<select class="sel" id="sRoot"></select></label>
+      <label>Find<select class="sel" id="sKind"><option value="files">Files</option><option value="folders">Folders</option><option value="any">Files &amp; folders</option><option value="empty">Empty folders</option></select></label>
+      <label>Bigger than<select class="sel" id="sMin"><option value="0">Any size</option><option value="1048576">1 MB</option><option value="10485760">10 MB</option><option value="52428800">50 MB</option><option value="104857600">100 MB</option><option value="524288000">500 MB</option><option value="1073741824">1 GB</option><option value="5368709120">5 GB</option></select></label>
+      <label>Last changed<select class="sel" id="sAge"><option value="0">Any time</option><option value="o7">Over 1 week ago</option><option value="o30">Over 1 month ago</option><option value="o180">Over 6 months ago</option><option value="o365">Over 1 year ago</option><option value="n1">In the last day</option><option value="n7">In the last 7 days</option></select></label>
+      <label>File types<input class="inp" id="sExt" placeholder="mp4, mkv, zip"></label>
+      <div class="end"><label class="toggle on-accent" title="Also search C:\Windows and system folders (nothing there can be deleted)"><input type="checkbox" id="sSys"><span class="tr"></span>Include Windows</label></div>
+      <div class="end"><button class="btn primary" type="submit"><span class="ic" data-ic="search"></span>Search</button></div>
+    </form>
+    <div class="strip hidden" id="srStrip"></div>
+    <div id="srBody"></div>
   </section>
 
   <!-- ===================== STARTUP ===================== -->
   <section id="v-startup" class="view hidden">
-    <div class="alert info" style="margin-top:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><p><b>Fewer startup apps = faster boot, less background disk and RAM use.</b>Turning an app off only stops it from starting with Windows, exactly like Task Manager. Nothing is uninstalled and you can turn it back on any time.</p></div>
-    <div class="toolbar"><label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--dim)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="stq" placeholder="Filter startup apps…"></label><span id="stCount" style="color:var(--muted);font-size:13px"></span><button class="btn sm ghost" id="stReload">Refresh</button></div>
+    <div class="alert info"><span class="ic" data-ic="info"></span><p><b>Fewer startup apps mean a faster boot and less background work.</b>Turning an app off only stops it from starting with Windows, exactly like Task Manager. Nothing is uninstalled and you can turn it back on any time.</p></div>
+    <div class="toolbar"><label class="search"><span class="ic" data-ic="search"></span><input id="stq" data-filter placeholder="Filter startup apps" aria-label="Filter startup apps"></label><span class="dimtxt" id="stCount"></span></div>
     <div class="table" id="stList"></div>
   </section>
 
@@ -479,970 +182,24 @@ html.still *{animation:none!important}
 
   <!-- ===================== HISTORY ===================== -->
   <section id="v-history" class="view hidden">
-    <div class="stats" style="grid-template-columns:repeat(3,1fr)">
-      <div class="card stat hl"><div class="k">Total freed</div><div class="v" id="hTotal">–</div><div class="s">Across all cleanups</div></div>
-      <div class="card stat"><div class="k">Cleanups</div><div class="v" id="hCount">–</div><div class="s">From the app, the CLI and the schedule</div></div>
-      <div class="card stat"><div class="k">Last cleanup</div><div class="v" id="hLast" style="font-size:20px">–</div><div class="s" id="hLastSub"></div></div>
+    <div class="stats three" id="hStats"></div>
+    <div class="toolbar">
+      <div class="seg" id="hSeg" role="group" aria-label="View"><button data-act="hView" data-arg="runs" class="on">Cleanups &amp; deletes</button><button data-act="hView" data-arg="audit">Audit log</button></div>
+      <label class="search"><span class="ic" data-ic="search"></span><input id="hq" data-filter placeholder="Filter" aria-label="Filter history"></label>
+      <button class="icon-btn" data-act="hExport" title="Export this list" aria-label="Export this list"><span class="ic" data-ic="download"></span></button>
     </div>
     <div class="table" id="hList"></div>
   </section>
 
-  <footer class="foot">Reclaim runs only on this PC (localhost) and sends nothing anywhere. Windows, program folders, the registry and your profile folders are protected. Files in use are skipped. <span id="footVer"></span></footer>
+  </main>
+  <footer class="foot">Runs only on this PC and sends nothing anywhere. Windows, program folders, the registry and your profile folders are protected. <span id="footVer"></span></footer>
+</div>
 </div>
 
-<div class="scrim" id="scrim"><div class="modal" id="modal"></div></div>
-<div class="toasts" id="toasts"></div>
-
-<script>
-const TOKEN = '__TOKEN__';
-const $ = s => document.querySelector(s);
-const $$ = s => [...document.querySelectorAll(s)];
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = b => { b = +b || 0; if (b >= 1099511627776) return (b/1099511627776).toFixed(2) + ' TB'; if (b >= 1073741824) return (b/1073741824).toFixed(b >= 10737418240 ? 1 : 2) + ' GB'; if (b >= 1048576) return Math.round(b/1048576) + ' MB'; if (b >= 1024) return Math.round(b/1024) + ' KB'; return b + ' B'; };
-const ago = iso => { if (!iso || iso.startsWith('0001')) return '–'; const d = (Date.now() - new Date(iso)) / 864e5; if (d < 1) return 'today'; if (d < 2) return 'yesterday'; if (d < 30) return Math.floor(d) + ' days ago'; if (d < 365) { const m = Math.floor(d/30); return m + (m === 1 ? ' month ago' : ' months ago'); } const y = d/365; return (y < 2 ? '1 year' : Math.floor(y) + ' years') + ' ago'; };
-const nfiles = n => (+n || 0).toLocaleString() + (+n === 1 ? ' file' : ' files');
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('rc.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('rc.' + k, JSON.stringify(v)); } catch {} } };
-const FOLDER = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
-const FOLDER_FILL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
-const LOCK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
-
-async function api(path, body) {
-  const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'X-Token': TOKEN, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok && r.status !== 404 && r.status !== 409) { const e = new Error(j.error || 'HTTP ' + r.status); e.status = r.status; throw e; }
-  return j;
-}
-
-/* ---------- animated number ---------- */
-const shown = new WeakMap();
-function countTo(el, bytes) {
-  const from = shown.get(el) ?? 0; shown.set(el, bytes);
-  if (Math.abs(bytes - from) < 1 || document.documentElement.classList.contains('still')) { el.textContent = fmt(bytes); return; }
-  const t0 = performance.now(), dur = 700;
-  const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (bytes - from) * e); if (k < 1 && shown.get(el) === bytes) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-  setTimeout(() => { if (shown.get(el) === bytes) el.textContent = fmt(bytes); }, dur + 60); // rAF pauses in background tabs
-}
-
-/* ---------- animated background: drifting light + dust that floats away ---------- */
-const BG = (() => {
-  const c = $('#bg'), ctx = c.getContext('2d');
-  let w, h, dpr, orbs = [], dust = [], bursts = [], on = true, last = 0;
-  const pal = () => document.documentElement.dataset.theme === 'light' ? [[109,93,252],[8,145,178],[236,72,153]] : [[139,124,255],[34,211,238],[244,114,182]];
-  function size() { dpr = Math.min(2, devicePixelRatio || 1); w = c.width = innerWidth * dpr; h = c.height = innerHeight * dpr; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
-  function init() {
-    size(); const p = pal();
-    orbs = [0, 1, 2, 3].map(i => ({ x: Math.random() * w, y: Math.random() * h, r: (260 + Math.random() * 240) * dpr, vx: (Math.random() - .5) * .25 * dpr, vy: (Math.random() - .5) * .25 * dpr, c: p[i % 3] }));
-    dust = Array.from({ length: 70 }, () => newDust(true));
-  }
-  function newDust(any) { return { x: Math.random() * w, y: any ? Math.random() * h : h + 10, r: (Math.random() * 1.6 + .4) * dpr, v: (Math.random() * .35 + .1) * dpr, a: Math.random() * .5 + .15, s: Math.random() * 6.28 }; }
-  function frame(t) {
-    requestAnimationFrame(frame);
-    if (!on || document.hidden || t - last < 33) return; last = t;
-    const light = document.documentElement.dataset.theme === 'light';
-    ctx.clearRect(0, 0, w, h);
-    ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
-    for (const o of orbs) {
-      o.x += o.vx; o.y += o.vy;
-      if (o.x < -o.r / 2 || o.x > w + o.r / 2) o.vx *= -1; if (o.y < -o.r / 2 || o.y > h + o.r / 2) o.vy *= -1;
-      const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r);
-      g.addColorStop(0, `rgba(${o.c},${light ? .10 : .13})`); g.addColorStop(1, `rgba(${o.c},0)`);
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 6.29); ctx.fill();
-    }
-    ctx.globalCompositeOperation = 'source-over';
-    for (const d of dust) {
-      d.y -= d.v; d.s += .02; d.x += Math.sin(d.s) * .25 * dpr;
-      if (d.y < -10) Object.assign(d, newDust(false));
-      ctx.fillStyle = light ? `rgba(80,80,140,${d.a * .5})` : `rgba(200,210,255,${d.a})`;
-      ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.29); ctx.fill();
-    }
-    for (let i = bursts.length - 1; i >= 0; i--) {
-      const b = bursts[i]; b.x += b.vx; b.y += b.vy; b.vy += .12 * dpr; b.life -= .016;
-      if (b.life <= 0) { bursts.splice(i, 1); continue; }
-      ctx.fillStyle = `rgba(${b.c},${b.life})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.29); ctx.fill();
-    }
-  }
-  addEventListener('resize', size);
-  init(); requestAnimationFrame(frame);
-  return {
-    set(v) { on = v; if (!v) ctx.clearRect(0, 0, w, h); },
-    burst(x, y) { const p = pal().concat([[52,211,153]]); for (let i = 0; i < 90; i++) { const a = Math.random() * 6.28, s = (Math.random() * 6 + 2) * dpr; bursts.push({ x: x * dpr, y: y * dpr, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 4 * dpr, r: (Math.random() * 2.5 + 1) * dpr, c: p[i % p.length], life: 1 }); } },
-    recolor() { const p = pal(); orbs.forEach((o, i) => o.c = p[i % 3]); }
-  };
-})();
-
-/* ---------- settings: theme + motion ---------- */
-const PREF = { theme: store.get('theme', 'auto'), motion: store.get('motion', true) };
-function applyPrefs() {
-  const dark = PREF.theme === 'dark' || (PREF.theme === 'auto' && !matchMedia('(prefers-color-scheme: light)').matches);
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.documentElement.classList.toggle('still', !PREF.motion);
-  BG.set(PREF.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches); BG.recolor();
-}
-matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyPrefs);
-applyPrefs();
-
-const ICONS = {
-  'Windows': '<path d="M3 5l8-1v8H3zM13 3.7L21 3v9h-8zM3 13h8v7l-8-1zM13 13h8v8l-8-1.2z"/>',
-  'Browsers': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
-  'AI apps': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/>',
-  'Editors': '<path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/>',
-  'Developer caches': '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
-  'Android': '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
-  'Apps': '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
-  'App caches': '<path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/>',
-  'Old app versions': '<path d="M12 8v4l3 2"/><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3 9M3 4v5h5"/>',
-  'Custom': '<path d="M12 5v14M5 12h14"/>'
-};
-const CAT_ORDER = Object.keys(ICONS);
-const CAT_DESC = { 'Windows':'Temp files, logs, caches and the Recycle Bin', 'Browsers':'Web caches for every browser profile', 'AI apps':'Downloaded local AI models and model caches', 'Editors':'VS Code, Cursor and other editors', 'Developer caches':'Package managers and build tools', 'Android':'Emulators and Android Studio', 'Apps':'Other apps on this PC', 'App caches':'Detected automatically: Electron & Chromium apps', 'Old app versions':'Previous versions kept by self-updating apps', 'Custom':'Folders you added in Settings' };
-const RISK = { safe:['safe','Safe'], caution:['caution','Caution'], data:['data','Deletes data'] };
-const TYPE_COLORS = { 'Video':'#8b7cff','Archive':'#22d3ee','Other':'#64748b','App / installer':'#f59e0b','Document':'#34d399','Disk image':'#f472b6','Image':'#60a5fa','Audio':'#a3e635','Code':'#fb923c','Folder':'#8b7cff' };
-const TYPE_ABBR = { 'Video':'VID','Archive':'ZIP','Other':'•••','App / installer':'APP','Document':'DOC','Disk image':'ISO','Image':'IMG','Audio':'AUD','Code':'</>' };
-const fileIcon = cat => { if (cat === 'Folder') return `<div class="ficon" style="background:var(--accent-soft);color:var(--accent)">${FOLDER_FILL}</div>`; const c = TYPE_COLORS[cat] || '#64748b'; return `<div class="ficon" style="background:${c}22;color:${c}">${TYPE_ABBR[cat] || '•••'}</div>`; };
-const guessCat = name => { const e = (name.split('.').pop() || '').toLowerCase(); if (/^(mp4|mkv|avi|mov|webm|wmv|m4v)$/.test(e)) return 'Video'; if (/^(zip|rar|7z|gz|xz|tar)$/.test(e)) return 'Archive'; if (/^(iso|img|vhdx?|vmdk|qcow2|sys|wim)$/.test(e)) return 'Disk image'; if (/^(exe|msi|apk|msix)$/.test(e)) return 'App / installer'; return 'Other'; };
-
-/* =============================== state =============================== */
-const S = {
-  tab: 'cleanup', info: {}, state: null, sel: new Set(), collapsed: new Set(store.get('collapsed', [])), q: '', risk: 'all', wasJob: false,
-  fd: null, fdVer: -1, fdSel: new Set(), fdView: 'top', dq: '', dType: '', dAge: 0, dMin: 0, dSort: { k: 'size', d: -1 }, dLimit: 200, dups: null, deleting: false,
-  drives: [], places: [], sr: null, srSel: new Set(), srSort: { k: 'size', d: -1 }, srLimit: 300, srq: '',
-  startup: [], stq: '', tools: null
-};
-
-/* =============================== header =============================== */
-function renderDrive() {
-  const d = S.state?.drive; if (!d) return;
-  const used = d.total - d.free, selBytes = selectedBytes();
-  $('#dFree').textContent = fmt(d.free); $('#dTotal').textContent = fmt(d.total); $('#dLetter').textContent = d.letter;
-  $('#dUsed').style.width = ((used - Math.min(selBytes, used)) / d.total * 100) + '%';
-  $('#dSel').style.width = (Math.min(selBytes, used) / d.total * 100) + '%';
-  $('#dBar').classList.toggle('crit', d.free / d.total < 0.1);
-  $('#dAfter').innerHTML = selBytes > 0 ? `After cleanup: <strong style="color:var(--safe)">${fmt(d.free + selBytes)}</strong> free` : d.free / d.total < 0.1 ? '<span class="err">Low disk space</span>' : '';
-  $('#adminChip').classList.toggle('hidden', !S.state.admin);
-  $('#elevate').classList.toggle('hidden', !!S.state.admin || !!S.info.demo);
-}
-
-/* =============================== cleanup =============================== */
-function selectedBytes() { return S.state ? S.state.items.filter(i => S.sel.has(i.id)).reduce((a, i) => a + i.size, 0) : 0; }
-function visibleItems() {
-  const q = S.q.trim().toLowerCase();
-  return S.state.items.filter(i => {
-    const show = i.size > 0 || ['queued','scanning','cleaning','queued-clean'].includes(i.status) || (i.status === 'cleaned' && i.freed > 0) || i.status === 'error' || i.cat === 'Custom';
-    return show && (S.risk === 'all' || i.risk === S.risk) && (!q || (i.name + ' ' + i.note + ' ' + i.cat).toLowerCase().includes(q));
-  });
-}
-function itemStatus(i) {
-  if (i.status === 'queued' || i.status === 'scanning') return '<span class="rstat" style="color:var(--muted)"><span class="spin"></span>Measuring…</span>';
-  if (i.status === 'queued-clean') return '<span class="rstat" style="color:var(--muted)"><span class="spin"></span>Waiting…</span>';
-  if (i.status === 'cleaning') return '<span class="rstat" style="color:var(--accent)"><span class="spin"></span>Cleaning…</span>';
-  if (i.status === 'cleaned') return `<span class="rstat ok">✓ Freed ${fmt(i.freed)}${i.size > 1048576 ? ` <span class="wtxt">· ${fmt(i.size)} kept (in use or recent)</span>` : ''}</span>`;
-  if (i.status === 'needs-admin') return '<span class="rstat wtxt">Skipped: needs administrator rights ("Restart as admin" at the top)</span>';
-  if (i.status === 'error') return `<span class="rstat err">Error: ${esc(i.error)}</span>`;
-  return '';
-}
-function renderCleanup() {
-  const st = S.state; if (!st) return;
-  const items = st.items, busy = st.scan.running;
-  const real = items.filter(i => i.size > 0 && i.status !== 'cleaned');
-  const total = real.reduce((a, i) => a + i.size, 0), safe = real.filter(i => i.risk === 'safe').reduce((a, i) => a + i.size, 0);
-  countTo($('#sTotal'), total);
-  $('#sTotalSub').innerHTML = busy ? `<span class="spin" style="width:10px;height:10px"></span> Scanning ${st.scan.done}/${st.scan.total} locations…` : `${real.length} items · scanned in ${(st.scan.ms/1000).toFixed(1)}s`;
-  countTo($('#sSafe'), safe);
-  $('#tcClean').textContent = busy ? '…' : fmt(total);
-  for (const id of [...S.sel]) { const i = items.find(x => x.id === id); if (!i || i.size <= 0) S.sel.delete(id); }
-  const vis = visibleItems(), maxSize = Math.max(1, ...vis.map(i => i.size));
-  const byCat = {}; vis.forEach(i => (byCat[i.cat] ||= []).push(i));
-  const cats = CAT_ORDER.filter(c => byCat[c]).concat(Object.keys(byCat).filter(c => !CAT_ORDER.includes(c)));
-  const jobActive = st.job?.active;
-  let html = '';
-  if (!vis.length && !busy) html = `<div class="empty"><div class="hero-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12l5 5L20 7"/></svg></div><h3>${S.q || S.risk !== 'all' ? 'No matching items' : 'All clean!'}</h3><p>${S.q || S.risk !== 'all' ? 'Try a different filter.' : 'Nothing worth cleaning right now.'}</p></div>`;
-  cats.forEach((c, gi) => {
-    const list = byCat[c].sort((a, b) => b.size - a.size);
-    const gSize = list.reduce((a, i) => a + (i.status === 'cleaned' ? 0 : i.size), 0);
-    const selectable = list.filter(i => i.size > 0 && i.status !== 'cleaning');
-    const nSel = selectable.filter(i => S.sel.has(i.id)).length;
-    const gState = nSel === 0 ? '' : nSel === selectable.length ? 'checked' : 'mixed';
-    html += `<section class="group ${S.collapsed.has(c) ? 'closed' : ''}" style="animation-delay:${gi * 40}ms">
-      <div class="ghead" data-toggle="${esc(c)}">
-        <label class="cb ${gState === 'mixed' ? 'mixed' : ''}" data-stop><input type="checkbox" data-gsel="${esc(c)}" ${gState === 'checked' ? 'checked' : ''} ${jobActive || !selectable.length ? 'disabled' : ''}><span></span></label>
-        <div class="gicon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[c] || ICONS.Apps}</svg></div>
-        <div class="gtitle"><b>${esc(c)}</b><small>${esc(CAT_DESC[c] || '')} · ${list.length} item${list.length > 1 ? 's' : ''}${nSel ? ` · <span style="color:var(--accent)">${nSel} selected</span>` : ''}</small></div>
-        <div class="gsize">${fmt(gSize)}</div>
-        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
-      </div><div class="rows">`;
-    for (const i of list) {
-      const measuring = i.status === 'queued' || i.status === 'scanning';
-      const sel = S.sel.has(i.id), [rc, rl] = RISK[i.risk] || RISK.safe;
-      const disabled = jobActive || measuring || i.size <= 0 || i.status === 'cleaning';
-      html += `<div class="row ${sel ? 'sel' : ''} ${i.status === 'cleaned' && i.size <= 1048576 ? 'dim' : ''}">
-        <label class="cb"><input type="checkbox" data-sel="${esc(i.id)}" ${sel ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span></span></label>
-        <div><div class="rname">${esc(i.name)} <span class="chip ${rc}"><span class="dot"></span>${rl}</span>
-            ${i.admin && !st.admin ? '<span class="chip admin">Needs admin</span>' : ''}
-            ${i.running?.length ? `<span class="chip run" title="Close it first for the best result">● ${esc(i.running.join(', '))} running</span>` : ''}
-            ${i.cat === 'Custom' ? `<button class="btn sm ghost" data-unc="${esc(i.id)}" style="padding:1px 7px">Remove</button>` : ''}</div>
-          <div class="rnote">${esc(i.note)}</div>${itemStatus(i)}</div>
-        <div class="sbar ${rc}">${measuring ? '<div class="skel" style="height:6px"></div>' : `<i style="width:${Math.max(2, i.size / maxSize * 100)}%"></i>`}</div>
-        <div class="rsize">${measuring ? '<div class="skel" style="width:60px;margin-left:auto"></div>' : fmt(i.size)}</div>
-        <div>${i.canOpen ? `<button class="icon-btn" data-open="${esc(i.id)}" title="Open in Explorer">${FOLDER}</button>` : ''}</div>
-      </div>`;
-    }
-    html += '</div></section>';
-  });
-  const g = $('#groups'); if (g.dataset.sig !== html) { g.innerHTML = html; g.dataset.sig = html; g.querySelectorAll('.group').forEach(x => x.style.animation = g.dataset.first ? 'none' : ''); g.dataset.first = busy ? '' : '1'; }
-  g.querySelectorAll('.cb.mixed input').forEach(x => x.indeterminate = true);
-  const selItems = items.filter(i => S.sel.has(i.id)), selB = selItems.reduce((a, i) => a + i.size, 0);
-  countTo($('#sSel'), selB);
-  $('#sSelSub').textContent = selItems.length ? `${selItems.length} item${selItems.length > 1 ? 's' : ''}` : 'Nothing selected';
-  if (st.job) { countTo($('#sFreed'), st.job.freed); $('#sFreedSub').textContent = st.job.active ? 'Cleaning in progress…' : 'Space removed by cleanups'; }
-  const risky = selItems.filter(i => i.risk === 'data').length, running = selItems.filter(i => i.running?.length).length;
-  if (jobActive) { $('#abBig').innerHTML = `<span class="spin"></span> Cleaning… ${fmt(st.job.freed)} freed so far`; $('#abSub').textContent = 'You can keep using your PC. Files in use are skipped.'; }
-  else if (selItems.length) {
-    $('#abBig').textContent = `${selItems.length} item${selItems.length > 1 ? 's' : ''} · ${fmt(selB)}`;
-    $('#abSub').innerHTML = [risky ? `<span class="err">${risky} will delete data</span>` : '', running ? `<span class="wtxt">${running} belong to running apps</span>` : '', `${st.drive.letter}: will have about ${fmt(st.drive.free + selB)} free`].filter(Boolean).join(' · ');
-  } else { $('#abBig').textContent = 'Select items to clean'; $('#abSub').textContent = 'Tip: "Select all safe" picks everything that won\'t lose data.'; }
-  $('#cleanBtn').disabled = !selItems.length || jobActive || busy;
-  renderDrive();
-}
-function confirmClean() {
-  const items = S.state.items.filter(i => S.sel.has(i.id)).sort((a, b) => b.size - a.size);
-  if (!items.length) return;
-  const total = items.reduce((a, i) => a + i.size, 0);
-  const data = items.filter(i => i.risk === 'data'), run = [...new Set(items.flatMap(i => i.running || []))], admin = items.filter(i => i.admin && !S.state.admin);
-  modal(`<header><h2>Clean ${fmt(total)}?</h2></header><div class="body">
-    ${run.length ? `<div class="alert warn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><p><b>Close these apps first for the best result</b>${esc(run.join(', '))} ${run.length > 1 ? 'are' : 'is'} running. Files in use are skipped, so nothing breaks.</p></div>` : ''}
-    ${data.length ? `<div class="alert danger"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg><p><b>This deletes data you can't get back</b>${data.map(i => esc(i.name)).join(', ')}</p></div>` : ''}
-    ${admin.length ? `<div class="alert info"><p><b>${admin.length} item${admin.length > 1 ? 's' : ''} need admin and will be skipped</b>Use "Restart as admin" at the top to include them.</p></div>` : ''}
-    <div class="mlist">${items.map(i => `<div class="mitem"><span>${esc(i.name)} <span class="chip ${RISK[i.risk][0]}">${RISK[i.risk][1]}</span></span><span>${fmt(i.size)}</span></div>`).join('')}</div>
-    ${data.length ? `<label class="toggle" style="margin:6px 0 4px;color:var(--text)"><input type="checkbox" id="ack"><span class="tr"></span>I understand this data will be deleted</label>` : ''}
-  </div><footer><button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="go" ${data.length ? 'disabled' : ''}>Clean ${fmt(total)}</button></footer>`);
-  $('#ack')?.addEventListener('change', e => { $('#go').disabled = !e.target.checked; });
-  $('#go').onclick = async () => {
-    closeModal();
-    const r = await api('/api/clean', { ids: items.map(i => i.id) });
-    S.sel.clear(); S.wasJob = true;
-    if (r.skipped?.length) toast('Some items were skipped', 'They need administrator rights.', true);
-    poll(true);
-  };
-}
-
-/* =============================== places / drives =============================== */
-async function loadPlaces() {
-  const r = await api('/api/drives'); S.drives = r.drives || []; S.places = r.places || [];
-  const lastFolder = store.get('folder', null);
-  $('#fdPlaces').innerHTML = S.places.map(p => `<span class="pchip" data-fd="${esc(p.path)}">${FOLDER}${esc(p.name)}</span>`).join('') + S.drives.map(d => `<span class="pchip" data-fd="${esc(d.root)}">${esc(d.letter)}: ${esc(d.label || (d.removable ? 'USB drive' : 'Drive'))}</span>`).join('') + `<span class="pchip" data-fd="__pick">+ Choose folder…</span>` + (lastFolder && !S.places.some(p => p.path === lastFolder) ? `<span class="pchip" data-fd="${esc(lastFolder)}">${FOLDER}${esc(lastFolder.split('\\').pop() || lastFolder)}</span>` : '');
-  mapRootChips();
-  const opts = (S.drives.length > 1 ? `<option value="__all">All drives (${S.drives.map(d => d.letter + ':').join(' ')})</option>` : '') + S.places.map(p => `<option value="${esc(p.path)}">${esc(p.name)} — ${esc(p.path)}</option>`).join('') + S.drives.map(d => `<option value="${esc(d.root)}">Whole drive ${esc(d.letter)}: ${esc(d.label)} (${fmt(d.total - d.free)} used)</option>`).join('') + '<option value="__pick">Choose a folder…</option>';
-  const keep = $('#sRoot').value; $('#sRoot').innerHTML = opts; if (keep && keep !== '__pick') { if (![...$('#sRoot').options].some(o => o.value === keep)) $('#sRoot').insertAdjacentHTML('afterbegin', `<option value="${esc(keep)}">${esc(keep)}</option>`); $('#sRoot').value = keep; } else $('#sRoot').value = S.places.find(p => p.name === 'User folder')?.path || '';
-}
-async function pick() { toast('Choose a folder', 'A folder picker opened (it may be behind the browser).'); const r = await api('/api/pick', {}); return r.path || ''; }
-
-/* =============================== folders =============================== */
-function fdFiltered() {
-  const d = S.fd; if (!d) return [];
-  const q = S.dq.trim().toLowerCase(), cutoff = S.dAge ? Date.now() - S.dAge * 864e5 : 0;
-  const src = S.fdView === 'files' ? d.files : d.top;
-  const list = src.filter(x => (!q || (x.rel || x.name).toLowerCase().includes(q)) && (!S.dType || x.cat === S.dType) && (!cutoff || new Date(x.modified) < cutoff) && x.size >= S.dMin);
-  const k = S.dSort.k, dir = S.dSort.d, val = x => k === 'name' ? x.name.toLowerCase() : k === 'modified' ? +new Date(x.modified) : k === 'cat' ? x.cat : x.size;
-  return list.sort((a, b) => { const va = val(a), vb = val(b); return (va > vb ? 1 : va < vb ? -1 : 0) * dir; });
-}
-function fdSelectedItems() {
-  if (!S.fd?.top) return [];
-  const all = new Map(); [...S.fd.top, ...S.fd.files].forEach(x => all.set(x.path, x));
-  (S.dups || []).forEach(g => g.files.forEach(f => { if (!all.has(f.path)) all.set(f.path, { ...f, size: g.size }); }));
-  const items = [...S.fdSel].map(p => all.get(p)).filter(Boolean);
-  const dirs = items.filter(x => x.dir).map(x => x.path.toLowerCase() + '\\');
-  return items.filter(x => !dirs.some(d => x.path.toLowerCase().startsWith(d)));
-}
-const sortHead = (sortState, k, label) => `<span class="sort" data-sort="${k}">${label}${sortState.k === k ? (sortState.d < 0 ? ' ↓' : ' ↑') : ''}</span>`;
-function renderFolders() {
-  const d = S.fd, st = d?.status, scanning = st === 'scanning', hasData = d && d.top;
-  $$('#fdPlaces .pchip').forEach(c => c.classList.toggle('on', d?.folder && c.dataset.fd.replace(/\\$/, '').toLowerCase() === d.folder.replace(/\\$/, '').toLowerCase()));
-  $('#fdEmpty').classList.toggle('hidden', !!hasData && !scanning);
-  $('#fdMain').classList.toggle('hidden', !hasData || scanning);
-  $('#fdProg').classList.toggle('hidden', !scanning);
-  if (scanning) $('#fdEmptyText').textContent = `Reading ${d.folder || 'the folder'}… ${(d.done || 0).toLocaleString()} files so far`;
-  if (!hasData) return;
-  $('#tcFd').textContent = fmt(d.total);
-  const yearAgo = Date.now() - 365 * 864e5, oldTop = d.top.filter(t => new Date(t.modified) < yearAgo);
-  $('#fdName').textContent = (d.folder.split('\\').filter(Boolean).pop() || d.folder) + ' size';
-  countTo($('#dTotalSz'), d.total); $('#dTotalSub').textContent = `${nfiles(d.count)} · scanned in ${(d.ms / 1000).toFixed(1)}s`;
-  countTo($('#dOld'), oldTop.reduce((a, t) => a + t.size, 0)); $('#dOldSub').textContent = `${oldTop.length} items not touched in a year`;
-  const big = d.types[0]; $('#dVid').textContent = big ? fmt(big.size) : '–'; $('#dVidSub').textContent = big ? `${big.cat} · ${nfiles(big.count)}` : '';
-  const dupSt = d.dup?.status;
-  if (S.dups) { const w = S.dups.reduce((a, g) => a + g.wasted, 0); $('#dDup').textContent = fmt(w); $('#dDupSub').textContent = `${S.dups.length} sets of identical files`; }
-  else if (dupSt === 'hashing') { $('#dDup').innerHTML = '<span class="spin"></span>'; $('#dDupSub').textContent = `Comparing ${d.dup.done}/${d.dup.total} files…`; }
-  else { $('#dDup').textContent = '–'; $('#dDupSub').textContent = 'Not checked yet'; }
-  $('#tbar').innerHTML = d.types.map(t => `<i title="${esc(t.cat)}: ${fmt(t.size)}" data-type="${esc(t.cat)}" style="width:${t.size / Math.max(1, d.total) * 100}%;background:${TYPE_COLORS[t.cat] || '#64748b'}"></i>`).join('');
-  $('#legend').innerHTML = d.types.map(t => `<span class="lg ${S.dType === t.cat ? 'on' : ''}" data-type="${esc(t.cat)}"><i style="background:${TYPE_COLORS[t.cat] || '#64748b'}"></i>${esc(t.cat)} <b>${fmt(t.size)}</b><span style="color:var(--dim)">${t.count.toLocaleString()}</span></span>`).join('');
-  let html = '';
-  if (S.fdView === 'dups') {
-    if (!S.dups && dupSt !== 'hashing') html = `<div class="empty"><div class="hero-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></div><h3>Find identical files</h3><p>Compares file contents (not just names), so only true copies of files over 1 MB are shown.</p><button class="btn primary" id="findDups">Find duplicates</button></div>`;
-    else if (dupSt === 'hashing') html = `<div class="empty"><h3>Comparing files…</h3><p>${d.dup.done} of ${d.dup.total} candidate files checked</p><div class="progress"><i style="width:${d.dup.total ? d.dup.done / d.dup.total * 100 : 5}%"></i></div></div>`;
-    else if (!S.dups.length) html = `<div class="empty"><h3>No duplicates found</h3><p>Every file over 1 MB here is unique.</p></div>`;
-    else {
-      html = `<div class="toolbar" style="justify-content:space-between"><span style="color:var(--muted)">The newest copy in each set is marked <span class="chip safe">Keep</span></span><button class="btn sm" id="autoDups">Select all extra copies</button></div>`;
-      for (const g of S.dups.slice(0, 400)) {
-        html += `<div class="dgroup"><div class="dhead"><b>${esc(g.files[0].name)}</b><span class="chip muted">${g.files.length} copies × ${fmt(g.size)}</span><span class="chip caution">${fmt(g.wasted)} wasted</span></div>`;
-        g.files.forEach((f, idx) => { const sel = S.fdSel.has(f.path); html += `<div class="drow ${sel ? 'sel' : ''}"><label class="cb"><input type="checkbox" data-dsel="${esc(f.path)}" ${sel ? 'checked' : ''}><span></span></label><div class="ftext"><b>${esc(f.rel)}</b></div><div class="fdate">${ago(f.modified)}</div><div>${idx === 0 ? '<span class="chip safe">Keep</span>' : ''}</div><button class="icon-btn" data-dopen="${esc(f.path)}" title="Show in Explorer">${FOLDER}</button></div>`; });
-        html += '</div>';
-      }
-    }
-  } else {
-    const list = fdFiltered(), maxS = Math.max(1, ...list.slice(0, 50).map(x => x.size)), rows = list.slice(0, S.dLimit);
-    const allSel = rows.length && rows.every(x => S.fdSel.has(x.path));
-    html = `<div class="table"><div class="trow th"><label class="cb"><input type="checkbox" id="dAll" ${allSel ? 'checked' : ''}><span></span></label>${sortHead(S.dSort, 'name', 'Name')}${sortHead(S.dSort, 'cat', 'Type')}${sortHead(S.dSort, 'size', 'Size')}${sortHead(S.dSort, 'modified', 'Modified')}<span></span></div>`;
-    if (!rows.length) html += `<div class="more" style="color:var(--muted)">Nothing matches these filters.</div>`;
-    for (const x of rows) {
-      const sel = S.fdSel.has(x.path);
-      const sub = S.fdView === 'files' ? (x.rel.includes('\\') ? x.rel.slice(0, x.rel.lastIndexOf('\\')) : '(top level)') : x.dir ? `Folder · ${nfiles(x.files)}` : 'File';
-      html += `<div class="trow ${sel ? 'sel' : ''}"><label class="cb"><input type="checkbox" data-dsel="${esc(x.path)}" ${sel ? 'checked' : ''}><span></span></label>
-        <div class="fname">${x.dir ? fileIcon('Folder') : fileIcon(x.cat)}<div class="ftext"><b title="${esc(x.name)}">${esc(x.name)}</b><small>${esc(sub)}</small></div></div>
-        <div><span class="chip muted">${esc(x.cat)}</span></div>
-        <div class="fsize"><span>${fmt(x.size)}</span><div class="sbar"><i style="width:${Math.min(100, Math.max(1.5, x.size / maxS * 100))}%;background:${TYPE_COLORS[x.cat] || 'var(--accent)'}"></i></div></div>
-        <div class="fdate" title="${new Date(x.modified).toLocaleString()}">${ago(x.modified)}</div>
-        <button class="icon-btn" data-dopen="${esc(x.path)}" title="Show in Explorer">${FOLDER}</button></div>`;
-    }
-    if (list.length > rows.length) html += `<div class="more"><button class="btn sm" id="dMore">Show ${Math.min(200, list.length - rows.length)} more (${(list.length - rows.length).toLocaleString()} hidden)</button></div>`;
-    html += '</div>';
-  }
-  const el = $('#fdList'); if (el.dataset.sig !== html) { el.innerHTML = html; el.dataset.sig = html; }
-  deleteBar('#fdBig', '#fdSub', '#fdDelete', '#perm', fdSelectedItems());
-}
-function deleteBar(big, sub, btnSel, permSel, sel) {
-  const b = sel.reduce((a, x) => a + (x.size || 0), 0), perm = $(permSel).checked;
-  $(big).innerHTML = S.deleting ? '<span class="spin"></span> Deleting…' : sel.length ? `${sel.length.toLocaleString()} selected · ${fmt(b)}` : 'Select files or folders';
-  $(sub).textContent = perm ? 'Permanently deleted: frees the space right away and cannot be undone.' : 'Moved to the Recycle Bin: restorable, but the space is only freed after you empty it.';
-  const btn = $(btnSel); btn.disabled = !sel.length || S.deleting;
-  btn.textContent = perm ? `Delete ${sel.length ? fmt(b) : ''} permanently` : 'Move to Recycle Bin'; btn.className = 'btn ' + (perm ? 'danger' : 'primary');
-}
-function confirmDelete(sel, perm, within, done) {
-  sel = sel.sort((a, b) => b.size - a.size); if (!sel.length) return;
-  const total = sel.reduce((a, x) => a + (x.size || 0), 0);
-  modal(`<header><h2>${perm ? 'Permanently delete' : 'Move to Recycle Bin'}: ${sel.length} item${sel.length > 1 ? 's' : ''} (${fmt(total)})</h2></header><div class="body">
-    ${perm ? '<div class="alert danger"><p><b>This cannot be undone</b>These files skip the Recycle Bin.</p></div>' : '<div class="alert info"><p><b>You can restore them from the Recycle Bin</b>To actually free the space, empty the Recycle Bin afterwards (it is in the Cleanup tab), or turn on "Delete permanently". Very large folders may show a Windows prompt asking to delete them permanently.</p></div>'}
-    ${!perm && sel.some(x => x.size >= 4294967296) ? '<div class="alert warn"><p><b>Some items may be too big for the Recycle Bin</b>Windows will then ask whether to delete them permanently. That question can open behind your browser window: check the taskbar if nothing seems to happen.</p></div>' : ''}
-    <div class="mlist" style="max-height:min(340px,45vh);overflow:auto">${sel.slice(0, 200).map(x => `<div class="mitem"><span title="${esc(x.path)}"><b>${esc(x.rel || x.name || x.path)}</b>${x.dir ? ' 📁' : ''}${x.rel ? '' : `<small style="display:block;color:var(--dim);overflow:hidden;text-overflow:ellipsis">${esc(parentOf(x.path))}</small>`}</span><span>${fmt(x.size)}</span></div>`).join('')}${sel.length > 200 ? `<div class="mitem"><span>…and ${sel.length - 200} more</span><span></span></div>` : ''}</div>
-  </div><footer><button class="btn ghost" data-close>Cancel</button><button class="btn ${perm ? 'danger' : 'primary'}" id="go">${perm ? 'Delete permanently' : 'Move to Recycle Bin'}</button></footer>`);
-  $('#go').onclick = async ev => {
-    closeModal(); S.deleting = true; done(null);
-    let r;
-    try { r = await api('/api/delete', { paths: sel.map(x => x.path), permanent: perm, ...(Array.isArray(within) ? { withinAny: within } : { within }) }); }
-    catch (e) { S.deleting = false; toast('Delete failed', esc(e.message), true); done(null); return; }
-    S.deleting = false;
-    const ok = r.results.filter(x => x.ok), failed = r.results.filter(x => !x.ok), sizes = Object.fromEntries(sel.map(x => [x.path, x.size || 0]));
-    const freed = ok.reduce((a, x) => a + (sizes[x.path] || 0), 0);
-    toast(`${perm ? 'Deleted' : 'Moved to Recycle Bin'}: ${ok.length} item${ok.length === 1 ? '' : 's'}`, `${fmt(freed)}${perm ? ' freed' : ' in the Recycle Bin'}${failed.length ? ` · ${failed.length} failed (${esc(failed[0].error)})` : ''}`, failed.length > 0);
-    if (ok.length) { const b = $('#toasts').lastElementChild?.getBoundingClientRect(); if (b) BG.burst(b.left + b.width / 2, b.top); }
-    done(ok.map(x => x.path.toLowerCase()), sizes); poll();
-  };
-}
-function fdApplyDeleted(okPaths, sizes) {
-  if (!okPaths) { renderFolders(); return; }
-  const gone = p => { const l = p.toLowerCase(); return okPaths.some(o => l === o || l.startsWith(o + '\\')); };
-  let freed = 0; okPaths.forEach(o => { for (const k in sizes) if (k.toLowerCase() === o) freed += sizes[k]; });
-  S.fd.files = S.fd.files.filter(f => !gone(f.path)); S.fd.top = S.fd.top.filter(t => !gone(t.path));
-  for (const o of okPaths) { const t = S.fd.top.find(t => t.dir && o.startsWith(t.path.toLowerCase() + '\\')); if (t) { for (const k in sizes) if (k.toLowerCase() === o) t.size = Math.max(0, t.size - sizes[k]); } }
-  S.fd.total = Math.max(0, S.fd.total - freed);
-  if (S.dups) S.dups = S.dups.map(g => ({ ...g, files: g.files.filter(f => !gone(f.path)) })).filter(g => g.files.length > 1).map(g => ({ ...g, wasted: g.size * (g.files.length - 1) }));
-  [...S.fdSel].forEach(p => { if (gone(p)) S.fdSel.delete(p); });
-  renderFolders();
-}
-async function scanFolder(path) {
-  if (path === '__pick') { path = await pick(); if (!path) return; }
-  try { await api('/api/folder/scan', { path }); } catch (e) { return toast('Could not open folder', esc(e.message), true); }
-  store.set('folder', path); S.fd = { status: 'scanning', done: 0, folder: path }; S.fdVer = -2; S.fdSel.clear(); S.dType = ''; renderFolders(); pollFolder(true);
-}
-let fdTimer;
-async function pollFolder(force) {
-  clearTimeout(fdTimer);
-  try {
-    let d = await api('/api/folder?full=' + (S.fdVer === -1 ? 1 : 0));
-    if (d.status === 'done' && d.version !== S.fdVer) { d = await api('/api/folder?full=1'); S.fdVer = d.version; S.fd = d; S.dups = null; S.fdSel.clear(); }
-    else if (S.fd?.top) Object.assign(S.fd, { status: d.status, done: d.done, dup: d.dup });
-    else S.fd = d;
-    if (d.dup?.status === 'done' && !S.dups) { const x = await api('/api/folder?dups=1'); S.dups = x.dup.groups || []; }
-    if (S.tab === 'folders') renderFolders(); else if (S.fd?.top) $('#tcFd').textContent = fmt(S.fd.total);
-    const busy = d.status === 'scanning' || d.dup?.status === 'hashing';
-    if (busy || force === true) fdTimer = setTimeout(pollFolder, busy ? 600 : 3000);
-  } catch {}
-}
-
-/* =============================== search =============================== */
-const DEV_DIRS = ['node_modules', '__pycache__', '.next', '.nuxt', '.parcel-cache', '.turbo', '.pytest_cache', '.mypy_cache', '.ruff_cache', '.dart_tool', '.angular', '.svelte-kit', 'bower_components', '.gradle', '.cxx', '.expo'];
-const PRESETS = [
-  { n: 'Huge files (over 1 GB)', ic: '🐘', f: { kind: 'files', min: 1073741824 } },
-  { n: 'Large files (over 100 MB)', ic: '📦', f: { kind: 'files', min: 104857600 } },
-  { n: 'Old installers & ISOs', ic: '💿', f: { kind: 'files', exts: 'exe, msi, msix, appx, apk, iso, img', age: 'o30', min: 1048576 } },
-  { n: 'Videos', ic: '🎬', f: { kind: 'files', exts: 'mp4, mkv, avi, mov, webm, wmv, m4v, flv', min: 52428800 } },
-  { n: 'Archives & disk images', ic: '🗜️', f: { kind: 'files', exts: 'zip, rar, 7z, tar, gz, xz, iso, vhd, vhdx, vmdk', min: 104857600 } },
-  { n: 'Dev junk (node_modules…)', ic: '🧑‍💻', f: { kind: 'folders', names: DEV_DIRS } },
-  { n: 'Logs, dumps & temp files', ic: '🧾', f: { kind: 'files', exts: 'log, tmp, dmp, mdmp, bak, old, etl, chk', age: 'o7', min: 1048576 } },
-  { n: 'Empty folders', ic: '🫙', f: { kind: 'empty' } },
-  { n: 'Changed this week', ic: '📈', f: { kind: 'files', age: 'n7', min: 52428800 } }
-];
-$('#presets').innerHTML = PRESETS.map((p, i) => `<span class="pchip" data-preset="${i}"><span>${p.ic}</span>${esc(p.n)}</span>`).join('');
-let srNames = null;
-function applyPreset(i) {
-  const f = PRESETS[i].f; srNames = f.names || null;
-  $('#sq').value = ''; $('#sMode').value = 'contains'; $('#sKind').value = f.kind; $('#sMin').value = String(f.min || 0);
-  $('#sAge').value = f.age && [...$('#sAge').options].some(o => o.value === f.age) ? f.age : (f.age === 'o7' ? 'o30' : '0'); if (f.age === 'o7') S.ageOverride = 'o7'; else S.ageOverride = null;
-  $('#sExt').value = f.exts || '';
-  $$('#presets .pchip').forEach((c, j) => c.classList.toggle('on', j === i));
-  startSearch();
-}
-// After a reload, show the form (and preset) of the search the server still holds.
-function fillSearchForm(r) {
-  if (r.root && ![...$('#sRoot').options].some(o => o.value === r.root)) $('#sRoot').insertAdjacentHTML('afterbegin', `<option value="${esc(r.root)}">${esc(r.root)}</option>`);
-  if (r.root) $('#sRoot').value = r.root;
-  if (r.roots?.length > 1 && [...$('#sRoot').options].some(o => o.value === '__all')) $('#sRoot').value = '__all';
-  $('#sq').value = r.query || ''; $('#sMode').value = r.mode || 'contains'; $('#sKind').value = r.kind || 'files';
-  if ([...$('#sMin').options].some(o => +o.value === (r.minSize || 0))) $('#sMin').value = String(r.minSize || 0);
-  $('#sExt').value = (r.exts || []).join(', '); $('#sSys').checked = !!r.includeSystem;
-  const age = r.olderDays ? 'o' + r.olderDays : r.newerDays ? 'n' + r.newerDays : '0';
-  if ([...$('#sAge').options].some(o => o.value === age)) $('#sAge').value = age;
-  const i = PRESETS.findIndex(p => p.f.kind === r.kind && (p.f.min || 0) === (r.minSize || 0) && (p.f.exts || '') === (r.exts || []).join(', ') && (p.f.names || []).length === (r.names || []).length && !r.query);
-  $$('#presets .pchip').forEach((c, j) => c.classList.toggle('on', j === i));
-  if (i >= 0) srNames = PRESETS[i].f.names || null;
-}
-async function startSearch() {
-  let root = $('#sRoot').value, roots;
-  if (root === '__all') { roots = S.drives.map(d => d.root); root = roots[0]; }
-  if (root === '__pick') { root = await pick(); if (!root) return; $('#sRoot').insertAdjacentHTML('afterbegin', `<option value="${esc(root)}">${esc(root)}</option>`); $('#sRoot').value = root; }
-  const age = S.ageOverride || $('#sAge').value, ageN = +age.slice(1) || 0;
-  const req = { root, roots, query: $('#sq').value, mode: $('#sMode').value, kind: $('#sKind').value, minSize: +$('#sMin').value, exts: $('#sExt').value.split(/[\s,;]+/).filter(Boolean),
-    names: srNames || [], olderDays: age[0] === 'o' ? ageN : 0, newerDays: age[0] === 'n' ? ageN : 0, includeSystem: $('#sSys').checked };
-  try { await api('/api/search', req); } catch (e) { return toast('Search not started', esc(e.message), true); }
-  S.sr = { status: 'searching', dirs: 0, files: 0, matches: 0 }; S.srSel.clear(); S.srLimit = 300; renderSearch(); pollSearch();
-}
-let srTimer;
-async function pollSearch() {
-  clearTimeout(srTimer);
-  try {
-    const live = await api('/api/search');
-    if (live.status === 'done' || live.status === 'cancelled') { S.sr = await api('/api/search?results=1&limit=5000'); }
-    else S.sr = live;
-    if (S.sr.req && !S.srFormSet) { S.srFormSet = true; fillSearchForm(S.sr.req); }
-    if (S.tab === 'search') renderSearch();
-    if (live.status === 'searching' || live.status === 'sizing') srTimer = setTimeout(pollSearch, 450);
-  } catch {}
-}
-function srFiltered() {
-  const r = S.sr?.results || [], q = S.srq.trim().toLowerCase(), k = S.srSort.k, d = S.srSort.d;
-  const val = x => k === 'name' ? x.name.toLowerCase() : k === 'modified' ? +new Date(x.modified) : k === 'path' ? x.path.toLowerCase() : x.size;
-  return r.filter(x => !q || x.path.toLowerCase().includes(q)).sort((a, b) => { const va = val(a), vb = val(b); return (va > vb ? 1 : va < vb ? -1 : 0) * d; });
-}
-function renderSearch() {
-  const s = S.sr, el = $('#srBody'); if (!s || s.status === 'idle') return;
-  if (s.status === 'searching' || s.status === 'sizing') {
-    el.innerHTML = `<div class="empty"><div class="hero-ic"><span class="spin" style="width:26px;height:26px;border-width:3px"></span></div><h3>${s.status === 'sizing' ? 'Measuring matched folders…' : 'Searching…'}</h3>
-      <div class="liveline"><span><b>${(s.dirs || 0).toLocaleString()}</b> folders</span><span><b>${(s.files || 0).toLocaleString()}</b> files</span><span><b>${(s.matches || 0).toLocaleString()}</b> matches</span>${s.status === 'sizing' ? `<span><b>${s.sized}/${s.toSize}</b> measured</span>` : ''}<span>${((s.elapsed || 0) / 1000).toFixed(1)}s</span></div>
-      <div class="progress indet"><i></i></div><p style="margin-top:16px"><button class="btn sm" id="sStop">Stop</button></p></div>`;
-    return;
-  }
-  if (s.status === 'error') { el.innerHTML = `<div class="empty"><h3>Search failed</h3><p class="err">${esc(s.error)}</p></div>`; return; }
-  const list = srFiltered(), rows = list.slice(0, S.srLimit), maxS = Math.max(1, ...list.slice(0, 30).map(x => x.size));
-  const selItems = (s.results || []).filter(x => S.srSel.has(x.path));
-  const deletable = rows.filter(x => !x.protected), allSel = deletable.length && deletable.every(x => S.srSel.has(x.path));
-  let html = `<div class="stats"><div class="card stat hl"><div class="k">Found</div><div class="v">${(s.count || 0).toLocaleString()}</div><div class="s">${s.status === 'cancelled' ? 'Stopped early · ' : ''}${s.kept < s.count ? `largest ${s.kept.toLocaleString()} kept` : 'all shown below'}</div></div>
-    <div class="card stat"><div class="k">Total size</div><div class="v">${fmt(s.bytes)}</div><div class="s">of the results</div></div>
-    <div class="card stat"><div class="k">Searched</div><div class="v">${(s.files || 0).toLocaleString()}</div><div class="s">files in ${(s.dirs || 0).toLocaleString()} folders</div></div>
-    <div class="card stat"><div class="k">Time</div><div class="v">${(s.ms / 1000).toFixed(1)}s</div><div class="s">${esc(s.req?.roots?.length > 1 ? s.req.roots.join(' ') : s.req?.root || '')}</div></div></div>`;
-  if (!s.count) { el.innerHTML = html + `<div class="empty"><h3>Nothing found</h3><p>Try a bigger area, a smaller size limit or fewer filters.</p></div>`; return; }
-  html += `<div class="toolbar"><label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--dim)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="srq" placeholder="Filter results…" value="${esc(S.srq)}"></label><span style="color:var(--muted);font-size:12.5px">${LOCK} = protected, can't be deleted</span></div>`;
-  html += `<div class="table"><div class="trow th"><label class="cb"><input type="checkbox" id="srAll" ${allSel ? 'checked' : ''}><span></span></label>${sortHead(S.srSort, 'name', 'Name')}${sortHead(S.srSort, 'path', 'Type')}${sortHead(S.srSort, 'size', 'Size')}${sortHead(S.srSort, 'modified', 'Modified')}<span></span></div>`;
-  for (const x of rows) {
-    const sel = S.srSel.has(x.path), dir = x.path.slice(0, x.path.lastIndexOf('\\'));
-    html += `<div class="trow ${sel ? 'sel' : ''}"><label class="cb" ${x.protected ? `title="${esc(x.protected)}"` : ''}><input type="checkbox" data-ssel="${esc(x.path)}" ${sel ? 'checked' : ''} ${x.protected ? 'disabled' : ''}><span></span></label>
-      <div class="fname">${fileIcon(x.dir ? 'Folder' : x.cat)}<div class="ftext"><b title="${esc(x.path)}">${esc(x.name)}</b><small>${x.protected ? `<span class="wtxt">${LOCK}</span> ` : ''}${esc(dir)}</small></div></div>
-      <div><span class="chip muted">${esc(x.dir ? 'Folder' : x.cat)}</span></div>
-      <div class="fsize"><span>${x.dir && x.size === 0 && s.req?.kind === 'empty' ? 'empty' : fmt(x.size)}</span><div class="sbar"><i style="width:${Math.min(100, Math.max(1.5, x.size / maxS * 100))}%;background:${TYPE_COLORS[x.dir ? 'Folder' : x.cat] || 'var(--accent)'}"></i></div></div>
-      <div class="fdate" title="${new Date(x.modified).toLocaleString()}">${ago(x.modified)}</div>
-      <button class="icon-btn" data-sopen="${esc(x.path)}" title="Show in Explorer">${FOLDER}</button></div>`;
-  }
-  if (list.length > rows.length) html += `<div class="more"><button class="btn sm" id="srMore">Show 300 more (${(list.length - rows.length).toLocaleString()} hidden)</button></div>`;
-  html += `</div><div class="actionbar"><div class="info"><div class="big" id="srBig"></div><div class="sub" id="srSub"></div></div><label class="toggle"><input type="checkbox" id="srPerm"><span class="tr"></span>Delete permanently</label><button class="btn primary" id="srDelete" disabled>Move to Recycle Bin</button></div>`;
-  const focused = document.activeElement?.id === 'srq', pos = focused ? document.activeElement.selectionStart : 0, perm = $('#srPerm')?.checked;
-  el.innerHTML = html;
-  if (perm) $('#srPerm').checked = true;
-  if (focused) { $('#srq').focus(); $('#srq').setSelectionRange(pos, pos); }
-  deleteBar('#srBig', '#srSub', '#srDelete', '#srPerm', selItems);
-}
-function srUpdateBar() { deleteBar('#srBig', '#srSub', '#srDelete', '#srPerm', (S.sr?.results || []).filter(x => S.srSel.has(x.path))); }
-
-/* =============================== space map =============================== */
-const lc = p => (p || '').toLowerCase();
-const parentOf = p => { const t = p.replace(/\\$/, ''), i = t.lastIndexOf('\\'); return i < 0 ? '' : t.slice(0, i === 2 ? 3 : i); };
-const rootLabel = p => /^[A-Za-z]:\\?$/.test(p) ? p.slice(0, 2) : (p.split('\\').filter(Boolean).pop() || p);
-const DRIVE_IC = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 14h.01M10 14h.01"/></svg>';
-const M = { path: '', sort: 'total', data: null, seq: 0, d: 0, deep: false, cat: '', tray: false,
-  sel: new Map(),   // lower-case path -> {path, name, size, dir}: kept while you move between folders
-  rows: new Map(),  // what the current view can select
-  roots: new Map((store.get('mapRoots', []) || []).map(p => [lc(p), p])), extra: store.get('mapExtra', []) || [] };
-let mapTimer;
-async function pollMap(path) {
-  clearTimeout(mapTimer);
-  if (path !== undefined) M.path = path;
-  const seq = ++M.seq;
-  try {
-    const d = await api(`/api/map?path=${encodeURIComponent(M.path)}${M.deep ? '&deep=1' : ''}${M.cat ? '&cat=' + encodeURIComponent(M.cat) : ''}`);
-    if (seq !== M.seq) return; // a newer request is on its way
-    M.data = d; if (d.node) M.path = d.node.path;
-    renderMap();
-    if (d.status === 'scanning') mapTimer = setTimeout(() => pollMap(), 700);
-  } catch {}
-}
-// Opening a folder adds a browser history entry, so Back (button, Alt+←, mouse) works.
-function mapNav(path) {
-  if (lc(path) === lc(M.data?.node ? M.data.node.path : M.path)) return;
-  M.d++; history.pushState({ mp: path, d: M.d }, '', '#map');
-  pollMap(path);
-  const y = $('#mapMain').getBoundingClientRect().top + scrollY - 64; // just below the sticky header
-  if (scrollY > y) scrollTo({ top: y, behavior: 'smooth' });
-}
-function mapBack() { if (M.d > 0) history.back(); }
-function mapUp() { const c = M.data?.crumbs || []; if (c.length > 1) mapNav(c[c.length - 2].path); }
-addEventListener('popstate', e => { if (location.hash === '#map' && e.state && 'mp' in e.state) { M.d = e.state.d || 0; pollMap(e.state.mp); } });
-
-function mapRootList() { return [...M.roots.values()]; }
-function mapRootChips() {
-  if (!S.drives) return;
-  if (!M.roots.size) { const sys = S.drives.find(d => d.system) || S.drives[0]; if (sys) M.roots.set(lc(sys.root), sys.root); }
-  const chip = (path, label, sub, icon) => `<span class="pchip ${M.roots.has(lc(path)) ? 'on' : ''}" data-mroot="${esc(path)}" title="${esc(path)}">${icon}${esc(label)}${sub ? ` <span style="color:var(--dim)">${sub}</span>` : ''}</span>`;
-  const places = S.places || [], known = new Set([...S.drives.map(d => lc(d.root)), ...places.map(p => lc(p.path))]);
-  const html = '<span class="mgl">Drives</span>' + S.drives.map(d => chip(d.root, `${d.letter}: ${d.label || (d.removable ? 'USB drive' : 'Drive')}`, `${fmt(d.total - d.free)} used · ${fmt(d.free)} free`, DRIVE_IC)).join('')
-    + '<span class="mgl">Folders</span>' + places.map(p => chip(p.path, p.name, '', FOLDER)).join('')
-    + M.extra.filter(p => !known.has(lc(p))).map(p => chip(p, rootLabel(p), '', FOLDER)).join('')
-    + `<span class="pchip" data-mroot="__pick">+ Choose folder…</span>`;
-  const el = $('#mapDrives'); if (el.dataset.sig !== html) { el.innerHTML = html; el.dataset.sig = html; }
-  const sel = mapRootList(), busy = M.data?.status === 'scanning';
-  $('#mapGo').disabled = !sel.length || busy;
-  $('#mapGo').textContent = busy ? 'Mapping…' : sel.length === 1 ? `Map ${rootLabel(sel[0])}` : sel.length ? `Map ${sel.length} locations` : 'Pick something to map';
-  const allOn = S.drives.length && S.drives.every(d => M.roots.has(lc(d.root)));
-  $('#mAllDrives').textContent = allOn ? 'Clear drives' : 'All drives';
-}
-async function scanMap(roots) {
-  roots = roots || mapRootList(); if (!roots.length) return;
-  try { await api('/api/map/scan', { roots }); } catch (e) { return toast('Could not start the map', esc(e.message), true); }
-  Object.assign(M, { path: '', d: 0, cat: '', deep: false, tray: false }); M.sel.clear();
-  if (S.tab === 'map') history.replaceState({ mp: '', d: 0 }, '', '#map');
-  M.data = { ...(M.data || {}), status: 'scanning', roots, dirs: 0, files: 0, bytes: 0, elapsed: 0 }; renderMap();
-  setTimeout(() => pollMap(), 250);
-}
-
-// Selection: a selected folder includes everything inside it.
-function mCover(p) { const l = lc(p); for (const [k, v] of M.sel) if (l !== k && l.startsWith(k.replace(/\\$/, '') + '\\')) return v; return null; }
-function mInside(p) { const pre = lc(p).replace(/\\$/, '') + '\\'; let n = 0, b = 0; for (const [k, v] of M.sel) if (k.startsWith(pre)) { n++; b += v.size; } return [n, b]; }
-function mToggle(it, on) {
-  const l = lc(it.path);
-  if (!on) { M.sel.delete(l); return; }
-  for (const k of [...M.sel.keys()]) if (k.startsWith(l + '\\')) M.sel.delete(k); // the folder now covers them
-  M.sel.set(l, { path: it.path, name: it.name, size: it.size, dir: it.dir });
-}
-function mCheck(it) { // checkbox cell for a folder or file row
-  const l = lc(it.path), anc = mCover(it.path), on = M.sel.has(l) || !!anc, [ni, nb] = on || !it.dir ? [0, 0] : mInside(it.path);
-  const tip = it.protected ? it.protected : anc ? `Included: "${anc.name}" is selected` : ni ? `${ni} selected inside (${fmt(nb)}). Tick to select the whole folder.` : it.dir ? 'Select this folder and everything in it (Shift-click for a range)' : 'Select this file (Shift-click for a range)';
-  return { on, ni, nb, html: `<label class="cb ${ni ? 'mixed' : ''}" title="${esc(tip)}"><input type="checkbox" data-msel="${esc(it.path)}" ${on ? 'checked' : ''} ${it.protected || anc || S.deleting ? 'disabled' : ''}><span></span></label>` };
-}
-
-function renderMap() {
-  mapRootChips();
-  const d = M.data; if (!d) return;
-  const scanning = d.status === 'scanning', has = !!d.node;
-  $('#mapEmpty').classList.toggle('hidden', has && !scanning);
-  $('#mapMain').classList.toggle('hidden', !has || scanning);
-  $('#mapProg').classList.toggle('hidden', !scanning);
-  $('#mapEmptyTitle').textContent = scanning ? `Mapping ${(d.roots || []).map(rootLabel).join(', ') || 'the drive'}…` : 'See where all the space goes';
-  if (scanning) $('#mapEmptyText').innerHTML = `<span class="liveline"><span><b>${(d.dirs || 0).toLocaleString()}</b> folders</span><span><b>${(d.files || 0).toLocaleString()}</b> files</span><span><b>${fmt(d.bytes || 0)}</b></span><span>${((d.elapsed || 0) / 1000).toFixed(0)}s</span></span>`;
-  if (!has) return;
-  const n = d.node, crumbs = d.crumbs || [];
-  $('#tcMap').textContent = fmt(n.total); $('#tcMap').classList.remove('hidden');
-  countTo($('#mTotal'), n.total); $('#mTotalSub').textContent = n.path || (d.roots || []).join(' · ');
-  countTo($('#mRecent'), n.recent);
-  $('#mFiles').textContent = n.files.toLocaleString(); $('#mFilesSub').textContent = `${n.dirs.toLocaleString()} sub-folders`;
-  $('#mScanTime').textContent = (d.ms / 1000).toFixed(1) + 's'; $('#mScanSub').textContent = `${d.files.toLocaleString()} files in ${d.dirs.toLocaleString()} folders`;
-  $('#mBack').disabled = M.d <= 0; $('#mUp').disabled = crumbs.length <= 1;
-  $('#crumbs').innerHTML = crumbs.map((c, i) => `${i ? '<span class="sep">›</span>' : ''}<button data-go="${esc(c.path)}">${esc(i === 0 && c.path ? c.path.replace(/\\$/, '') : c.name)}</button>`).join('');
-
-  // whole-folder selection
-  const hereOn = M.sel.has(lc(n.path)), hereAnc = mCover(n.path), sh = $('#mSelHere');
-  sh.classList.toggle('hidden', !!n.protected && crumbs.length <= 1);
-  sh.disabled = !!n.protected || !!hereAnc || S.deleting;
-  sh.className = 'btn sm' + (hereOn ? ' primary' : '') + (sh.classList.contains('hidden') ? ' hidden' : '');
-  sh.textContent = hereOn ? '✓ Whole folder selected' : 'Select whole folder';
-  sh.title = n.protected || (hereAnc ? `Included: "${hereAnc.name}" is selected` : `Select ${n.path} and everything in it`);
-
-  // file types
-  const types = d.types || [], tt = Math.max(1, types.reduce((a, t) => a + t.size, 0));
-  $('#mTbar').innerHTML = types.map(t => `<i title="${esc(t.cat)}: ${fmt(t.size)}" data-mcat="${esc(t.cat)}" style="width:${t.size / tt * 100}%;background:${TYPE_COLORS[t.cat] || '#64748b'}${M.cat && M.cat !== t.cat ? ';opacity:.25' : ''}"></i>`).join('');
-  $('#mLegend').innerHTML = types.map(t => `<span class="lg ${M.cat === t.cat ? 'on' : ''}" data-mcat="${esc(t.cat)}"><i style="background:${TYPE_COLORS[t.cat] || '#64748b'}"></i>${esc(t.cat)} <b>${fmt(t.size)}</b><span style="color:var(--dim)">${t.count.toLocaleString()}</span></span>`).join('') || '<span style="color:var(--muted)">No files here.</span>';
-
-  // sub-folders
-  M.rows = new Map();
-  const kids = [...d.children].sort((a, b) => b[M.sort] - a[M.sort]), own = d.own || 0;
-  const max = Math.max(1, ...kids.map(k => k[M.sort]), M.sort === 'total' ? own : 0);
-  const free = kids.filter(k => !k.protected), allOn = free.length && free.every(k => M.sel.has(lc(k.path)) || mCover(k.path));
-  let html = `<div class="mrow th nodrill"><label class="cb" title="Select every folder shown"><input type="checkbox" id="mAll" ${allOn ? 'checked' : ''} ${!free.length || mCover(n.path) || hereOn || S.deleting ? 'disabled' : ''}><span></span></label><span>Folder</span><span>${M.sort === 'total' ? 'Size' : 'Written in 7 days'}</span><span style="text-align:right">Size</span><span style="text-align:right">7 days</span><span></span></div>`;
-  for (const k of kids) {
-    if (M.sort === 'recent' && k.recent <= 0) continue;
-    const it = { path: k.path, name: k.name, size: k.total, dir: true, protected: k.protected };
-    M.rows.set(lc(k.path), it);
-    const c = mCheck(it);
-    html += `<div class="mrow ${c.on ? 'sel' : ''}" data-go="${esc(k.path)}">${c.html}
-      <div class="fname">${fileIcon('Folder')}<div class="ftext"><b>${esc(k.name)}</b><small>${nfiles(k.files)}${k.denied ? ' · <span class="wtxt">no access</span>' : ''}${k.protected ? ` · <span title="${esc(k.protected)}">${LOCK} protected</span>` : ''}${c.ni ? ` · <span class="acc">${c.ni} selected inside · ${fmt(c.nb)}</span>` : ''}</small></div></div>
-      <div class="mbar"><i style="width:${Math.max(1, k[M.sort] / max * 100)}%"></i>${M.sort === 'total' && k.recent > 0 ? `<b style="width:${k.recent / max * 100}%"></b>` : ''}</div>
-      <div class="rsize">${fmt(k.total)}<div class="mpct">${n.total ? (k.total / n.total * 100).toFixed(1) : 0}%</div></div>
-      <div style="text-align:right" class="${k.recent > 1073741824 ? 'wtxt' : ''}">${k.recent > 0 ? '+' + fmt(k.recent) : '<span style="color:var(--dim)">–</span>'}</div>
-      <button class="icon-btn" data-mopen="${esc(k.path)}" title="Open in Explorer">${FOLDER}</button></div>`;
-  }
-  if (own > 0 && M.sort === 'total') html += `<div class="mrow nodrill"><span></span><div class="fname"><div class="ficon" style="background:var(--panel2);color:var(--muted)">•••</div><div class="ftext"><b>Files directly in this folder</b><small>Not in any sub-folder${(d.big || []).length && !M.deep ? ' · tick big ones in the list below' : ''}</small></div></div><div class="mbar"><i style="width:${own / max * 100}%;background:var(--dim)"></i></div><div class="rsize">${fmt(own)}</div><div></div><div></div></div>`;
-  if (!kids.length && !own) html += `<div class="more" style="color:var(--muted)">This folder is empty.</div>`;
-  $('#mapList').innerHTML = html;
-  $$('#mapList .cb.mixed input').forEach(x => x.indeterminate = true);
-
-  // big files: here, or anywhere below (optionally one type)
-  $$('#mBigSeg button').forEach(b => b.classList.toggle('on', (b.dataset.deep === '1') === M.deep));
-  $('#mCatChip').innerHTML = M.cat ? `<span class="chip muted" style="font-size:12.5px;padding:4px 10px">Only ${esc(M.cat)}<button class="xbtn" data-mcat="${esc(M.cat)}" title="Show every type">×</button></span>` : '';
-  const big = d.big || [];
-  let bh = '';
-  if (big.length) {
-    const bfree = big.filter(f => !f.protected), ball = bfree.length && bfree.every(f => M.sel.has(lc(f.path)) || mCover(f.path));
-    bh = `<div class="table"><div class="trow th mb"><label class="cb" title="Select every file shown"><input type="checkbox" id="mAllBig" ${ball ? 'checked' : ''} ${!bfree.length || S.deleting ? 'disabled' : ''}><span></span></label><span>${M.deep ? 'Biggest files anywhere in this folder' : 'Big files directly in this folder'}${M.cat ? ` · ${esc(M.cat)}` : ''}</span><span>Size</span><span>Modified</span><span></span></div>`;
-    for (const f of big) {
-      const it = { path: f.path, name: f.name, size: f.size, dir: false, protected: f.protected };
-      M.rows.set(lc(f.path), it);
-      const c = mCheck(it), where = parentOf(f.path);
-      bh += `<div class="trow mb ${c.on ? 'sel' : ''}">${c.html}<div class="fname">${fileIcon(f.cat || guessCat(f.name))}<div class="ftext"><b title="${esc(f.path)}">${esc(f.name)}</b>${M.deep ? `<small><a data-go="${esc(where)}" title="Open this folder in the map">${esc(where)}</a></small>` : ''}${f.protected ? `<small>${LOCK} ${esc(f.protected)}</small>` : ''}</div></div><div class="rsize">${fmt(f.size)}</div><div class="fdate" title="${new Date(f.modified).toLocaleString()}">${ago(f.modified)}</div><button class="icon-btn" data-mopen="${esc(f.path)}" title="Show in Explorer">${FOLDER}</button></div>`;
-    }
-    bh += '</div>';
-  } else bh = `<div class="more" style="color:var(--muted)">${M.deep ? `No ${M.cat ? esc(M.cat.toLowerCase()) + ' ' : ''}files of 20 MB or more anywhere in this folder.` : `No ${M.cat ? esc(M.cat.toLowerCase()) + ' ' : ''}files of 20 MB or more directly in this folder. Try "Biggest anywhere below".`}</div>`;
-  $('#mapBig').innerHTML = bh;
-  mapDock();
-}
-function mapDock() {
-  const sel = [...M.sel.values()], show = sel.length > 0 || (S.deleting && S.tab === 'map');
-  $('#mapDock').classList.toggle('hidden', !show);
-  if (!sel.length) M.tray = false;
-  deleteBar('#mBig', '#mSub', '#mDelete', '#mPerm', sel);
-  const folders = new Set(sel.map(x => lc(parentOf(x.path)))).size;
-  if (sel.length && !S.deleting && folders > 1) $('#mBig').insertAdjacentHTML('beforeend', ` <span style="color:var(--muted);font-weight:500;font-size:13px">from ${folders} folders</span>`);
-  $('#mShow').textContent = M.tray ? 'Hide list' : 'Show selected';
-  $('#mClear').disabled = $('#mShow').disabled = !sel.length || S.deleting;
-  $('#mTray').classList.toggle('hidden', !M.tray);
-  if (M.tray) $('#mTray').innerHTML = sel.sort((a, b) => b.size - a.size).map(x => `<div class="titem"><div class="fname">${fileIcon(x.dir ? 'Folder' : guessCat(x.name))}<div class="ftext"><b title="${esc(x.path)}">${esc(x.name)}</b><small><a data-go="${esc(parentOf(x.path))}" title="Open its folder">${esc(parentOf(x.path))}</a></small></div></div><div class="rsize">${fmt(x.size)}</div><button class="icon-btn" data-munsel="${esc(x.path)}" title="Remove from the selection">×</button></div>`).join('');
-}
-function mapApplyDeleted(ok) {
-  if (!ok) return renderMap();
-  ok.forEach(o => M.sel.delete(o)); // failed items stay selected
-  pollMap(); // the server already took them out of the map
-}
-
-/* =============================== startup =============================== */
-async function loadStartup() {
-  $('#stList').innerHTML = '<div class="more"><span class="spin"></span></div>';
-  S.startup = (await api('/api/startup')).items || []; renderStartup();
-}
-function renderStartup() {
-  const q = S.stq.trim().toLowerCase(), list = S.startup.filter(x => !q || (x.name + ' ' + x.command).toLowerCase().includes(q));
-  const on = S.startup.filter(x => x.enabled).length;
-  $('#stCount').textContent = `${on} of ${S.startup.length} turned on`;
-  $('#stList').innerHTML = `<div class="srow th" style="position:static"><span>On</span><span>App</span><span>Starts from</span><span></span></div>` + (list.length ? list.map(x => {
-    const locked = x.admin && !S.state?.admin;
-    return `<div class="srow ${x.enabled ? '' : 'off'}"><label class="toggle on-good" title="${locked ? 'Needs administrator rights' : x.enabled ? 'Turn off' : 'Turn on'}"><input type="checkbox" data-st="${esc(x.id)}" ${x.enabled ? 'checked' : ''} ${locked ? 'disabled' : ''}><span class="tr"></span></label>
-      <div class="ftext"><b>${esc(x.name)} ${x.running ? '<span class="chip run">● running</span>' : ''} ${x.missing ? '<span class="chip data" title="The program it points to no longer exists">missing file</span>' : ''} ${locked ? '<span class="chip admin">needs admin</span>' : ''}</b><small title="${esc(x.command)}">${esc(x.command)}</small></div>
-      <div><span class="chip muted">${esc(x.source)}</span></div>
-      <div>${x.path && !x.missing ? `<button class="icon-btn" data-sopen="${esc(x.path)}" title="Show in Explorer">${FOLDER}</button>` : ''}</div></div>`;
-  }).join('') : '<div class="more" style="color:var(--muted)">No startup apps match.</div>');
-}
-
-/* =============================== tools =============================== */
-let toolTimer;
-async function loadTools() {
-  clearTimeout(toolTimer);
-  if (!S.tools) $('#toolsBody').innerHTML = '<div class="more"><span class="spin"></span> Checking hibernation, page file and schedule…</div>';
-  const r = await api('/api/tools'); S.tools = r.tools; renderTools();
-  if (r.tools.some(t => t.status === 'running')) toolTimer = setTimeout(loadTools, 1500);
-}
-function renderTools() {
-  const groups = {}; S.tools.filter(t => !t.hidden).forEach(t => (groups[t.group] ||= []).push(t));
-  let html = S.state?.admin ? '' : `<div class="alert info" style="margin-top:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><p><b>Some tools need administrator rights</b>Click "Restart as admin" at the top. Reclaim restarts elevated and this page reloads.</p></div>`;
-  for (const [g, list] of Object.entries(groups)) {
-    html += `<div class="gtitle2">${esc(g)}</div><div class="tgrid">`;
-    for (const t of list) {
-      const locked = t.admin && !S.state?.admin, running = t.status === 'running';
-      html += `<div class="card tcard"><h4>${esc(t.name)} ${t.admin ? '<span class="chip admin">Admin</span>' : ''} ${t.risk === 'caution' ? '<span class="chip caution">Caution</span>' : ''} ${t.detail ? `<span class="chip muted">${esc(t.detail)}</span>` : ''}</h4><p>${esc(t.desc)}</p>
-        <div class="foot"><span style="font-size:12.5px;color:var(--muted)">${running ? `<span class="spin"></span> Running… ${t.secs}s` : t.status === 'done' ? `<span class="ok">✓ Finished in ${t.secs}s</span>` : t.status === 'error' ? '<span class="err">Finished with an error</span>' : ''}</span>
-        ${t.action === 'info' ? '' : `<button class="btn sm ${t.risk === 'caution' ? '' : 'primary'}" data-tool="${esc(t.id)}" ${locked || running ? 'disabled' : ''}>${esc(t.button)}</button>`}</div>
-        ${t.output ? `<pre>${esc(t.output)}</pre>` : ''}</div>`;
-    }
-    html += '</div>';
-  }
-  $('#toolsBody').innerHTML = html;
-}
-async function runTool(id) {
-  const t = S.tools.find(x => x.id === id);
-  const go = async () => { try { await api('/api/tools/run', { id }); if (t.action === 'open') toast(t.name, 'Opened.'); loadTools(); } catch (e) { toast(t.name, esc(e.message), true); } };
-  if (t.action === 'open') return go();
-  modal(`<header><h2>${esc(t.name)}?</h2></header><div class="body"><p style="color:var(--muted)">${esc(t.desc)}</p></div><footer><button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="go">${esc(t.button)}</button></footer>`);
-  $('#go').onclick = () => { closeModal(); go(); };
-}
-
-/* =============================== history =============================== */
-async function loadHistory() {
-  const h = (await api('/api/history')).items || [];
-  const total = h.reduce((a, x) => a + (+x.freed || 0), 0);
-  countTo($('#hTotal'), total); $('#hCount').textContent = h.length;
-  $('#hLast').textContent = h[0] ? ago(h[0].date) : 'Never'; $('#hLastSub').textContent = h[0] ? `Freed ${fmt(h[0].freed)}` : '';
-  const src = { cli: 'Command line', schedule: 'Scheduled', app: '' };
-  $('#hList').innerHTML = h.length ? h.map(x => `<div class="hitem"><div class="hdate">${new Date(x.date).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}${src[x.source] ? `<br><span class="chip admin">${src[x.source]}</span>` : ''}</div><div class="hnames">${(x.items || []).map(i => esc(i.name)).join(' · ')}<br><span style="color:var(--dim)">${x.items?.length || 0} items in ${x.seconds}s</span></div><div class="hbig">${fmt(x.freed)}</div></div>`).join('') : '<div class="more" style="color:var(--muted);padding:30px">No cleanups yet. They will appear here.</div>';
-}
-
-/* =============================== settings =============================== */
-async function openSettings() {
-  const s = await api('/api/settings'), info = S.info;
-  modal(`<header><h2>Settings</h2></header><div class="body">
-    <div class="gtitle2" style="margin-top:4px">Appearance</div>
-    <div class="toolbar"><div class="seg" id="themeSeg">${['auto', 'dark', 'light'].map(t => `<button data-t="${t}" class="${PREF.theme === t ? 'on' : ''}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
-      <label class="toggle on-accent"><input type="checkbox" id="motion" ${PREF.motion ? 'checked' : ''}><span class="tr"></span>Animations & background effects</label></div>
-    <div class="gtitle2">Your own cleanup folders</div>
-    <p style="color:var(--muted);margin:0 0 10px;font-size:12.5px">Add folders you regularly empty (screen recordings, exports, a build output…). They appear in the Cleanup tab under "Custom". Windows and profile folders can't be added.</p>
-    <div class="mlist">${(s.custom || []).map(c => `<div class="mitem"><span title="${esc(c.path)}">${esc(c.name)} <span style="color:var(--dim)">${esc(c.path)}${c.days ? ` · older than ${c.days} days` : ''}</span></span><span><button class="btn sm ghost" data-unc="${esc(c.id)}">Remove</button></span></div>`).join('') || '<div class="mitem"><span style="color:var(--dim)">None yet</span><span></span></div>'}</div>
-    <div class="toolbar"><input class="inp" id="cPath" placeholder="Folder path" style="flex:2;min-width:180px"><button class="btn sm" id="cPick">Browse…</button><select class="sel" id="cDays"><option value="0">Everything inside</option><option value="7">Older than 7 days</option><option value="30">Older than 30 days</option><option value="90">Older than 90 days</option></select><button class="btn sm primary" id="cAdd">Add</button></div>
-    <div class="gtitle2">About</div>
-    <div class="mlist"><div class="mitem"><span>Version</span><span>${esc(info.version)}</span></div><div class="mitem"><span>Data folder (history & settings)</span><span><button class="btn sm ghost" data-sopen="${esc(info.dataDir)}">${esc(info.dataDir)}</button></span></div><div class="mitem"><span>License</span><span>GPL-3.0</span></div></div>
-    <div class="toolbar"><button class="btn sm" id="upd">Check for updates</button><a class="btn sm ghost" href="https://github.com/${esc(info.repo)}" target="_blank" rel="noopener">GitHub page</a><span id="updRes" style="font-size:12.5px;color:var(--muted)"></span></div>
-  </div><footer><button class="btn primary" data-close>Done</button></footer>`);
-  $('#themeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; PREF.theme = b.dataset.t; store.set('theme', PREF.theme); applyPrefs(); $$('#themeSeg button').forEach(x => x.classList.toggle('on', x === b)); };
-  $('#motion').onchange = e => { PREF.motion = e.target.checked; store.set('motion', PREF.motion); applyPrefs(); };
-  $('#cPick').onclick = async () => { const p = await pick(); if (p) $('#cPath').value = p; };
-  $('#cAdd').onclick = async () => { try { await api('/api/custom/add', { path: $('#cPath').value, days: +$('#cDays').value }); toast('Folder added', 'It now appears in the Cleanup tab.'); openSettings(); poll(true); } catch (e) { toast('Could not add folder', esc(e.message), true); } };
-  $('#upd').onclick = async () => { $('#updRes').innerHTML = '<span class="spin"></span>'; const r = await api('/api/update'); $('#updRes').innerHTML = r.error ? esc(r.error) : r.newer ? `<a href="${esc(r.url)}" target="_blank" rel="noopener" style="color:var(--safe)">${esc(r.latest)} is available →</a>` : `You have the latest version (${esc(r.latest)}).`; };
-}
-document.addEventListener('click', async e => {
-  const u = e.target.closest('[data-unc]'); if (u) { e.stopPropagation(); await api('/api/custom/remove', { id: u.dataset.unc }); toast('Folder removed', ''); if ($('#scrim').classList.contains('show')) openSettings(); poll(true); return; }
-  const o = e.target.closest('[data-sopen]'); if (o) { api('/api/open', { path: o.dataset.sopen }); }
-});
-
-/* =============================== modal + toast =============================== */
-function modal(html) { $('#modal').innerHTML = html; $('#scrim').classList.add('show'); $('#modal').querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal)); }
-function closeModal() { $('#scrim').classList.remove('show'); }
-$('#scrim').addEventListener('click', e => { if (e.target.id === 'scrim') closeModal(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
-function toast(title, sub, err) {
-  const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.innerHTML = `<b>${esc(title)}</b><span>${sub || ''}</span>`;
-  $('#toasts').appendChild(t); setTimeout(() => { t.style.transition = '.3s'; t.style.opacity = 0; t.style.transform = 'translateX(20px)'; setTimeout(() => t.remove(), 300); }, 6000);
-}
-
-/* =============================== polling =============================== */
-let pollTimer;
-async function poll() {
-  clearTimeout(pollTimer);
-  try {
-    const st = await api('/api/state'), wasActive = S.state?.job?.active;
-    S.state = st;
-    if (S.tab === 'cleanup') renderCleanup(); else renderDrive();
-    if (S.wasJob && wasActive && st.job && !st.job.active) {
-      S.wasJob = false;
-      toast(`Freed ${fmt(st.job.freed)}`, `${st.drive.letter}: now has ${fmt(st.drive.free)} free.`);
-      const r = $('#cleanBtn').getBoundingClientRect(); BG.burst(r.left + r.width / 2, r.top);
-    }
-    pollTimer = setTimeout(poll, st.scan.running || st.job?.active ? 600 : 4000);
-  } catch (e) {
-    document.title = 'Reclaim (stopped)';
-    $('#groups').innerHTML = '<div class="empty"><h3>Reclaim has stopped</h3><p>Start Reclaim.exe again to continue.</p></div>';
-  }
-}
-
-/* =============================== shift-click ranges =============================== */
-// Shift-click a checkbox to tick (or untick) everything between it and the last one you clicked.
-const shiftSel = { last: null, shift: false };
-document.addEventListener('mousedown', e => { shiftSel.shift = e.shiftKey; if (e.shiftKey && e.target.closest('.cb, .trow, .drow, .mrow')) e.preventDefault(); }, true);
-// Clicking anywhere on a file row ticks it (folder rows in the map open the folder instead).
-document.addEventListener('click', e => {
-  const row = e.target.closest('.trow:not(.th), .drow'); if (!row || e.target.closest('.cb, a, button, input, select, label')) return;
-  const inp = row.querySelector('input[data-dsel], input[data-ssel], input[data-msel]'); if (inp && !inp.disabled) inp.click();
-});
-document.addEventListener('keydown', e => { if (e.key === ' ') shiftSel.shift = e.shiftKey; }, true);
-function rangeFrom(input) {
-  const attr = ['dsel', 'ssel', 'msel'].find(a => a in input.dataset); if (!attr) return [];
-  const key = input.dataset[attr], prev = shiftSel.last, shift = shiftSel.shift;
-  shiftSel.last = { attr, key }; shiftSel.shift = false;
-  if (!shift || !prev || prev.attr !== attr || prev.key === key) return [];
-  const all = [...(input.closest('.table') || document).querySelectorAll(`input[data-${attr}]`)], keys = all.map(x => x.dataset[attr]);
-  const a = keys.indexOf(prev.key), b = keys.indexOf(key);
-  if (a < 0 || b < 0) return [];
-  return all.slice(Math.min(a, b), Math.max(a, b) + 1).filter(x => !x.disabled && x !== input).map(x => x.dataset[attr]);
-}
-
-/* =============================== tabs & events =============================== */
-const TABS = ['cleanup', 'folders', 'search', 'map', 'startup', 'tools', 'history'];
-function showTab(name, push) {
-  if (!TABS.includes(name)) name = 'cleanup';
-  S.tab = name; $$('.tab').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
-  TABS.forEach(v => $('#v-' + v).classList.toggle('hidden', v !== name));
-  if (push !== false) { if (name === 'map') M.d = 0; history.replaceState(name === 'map' ? { mp: M.path, d: 0 } : null, '', '#' + name); }
-  else if (name === 'map' && !history.state) history.replaceState({ mp: M.path, d: M.d }, '', '#map');
-  if (name === 'cleanup') renderCleanup();
-  if (name === 'folders') { renderFolders(); pollFolder(); }
-  if (name === 'search') renderSearch();
-  if (name === 'map') pollMap();
-  if (name === 'startup') loadStartup();
-  if (name === 'tools') loadTools();
-  if (name === 'history') loadHistory();
-}
-$('#tabs').onclick = e => { const t = e.target.closest('.tab'); if (t) showTab(t.dataset.tab); };
-addEventListener('hashchange', () => showTab(location.hash.slice(1), false));
-
-$('#groups').addEventListener('click', e => {
-  const open = e.target.closest('[data-open]'); if (open) { api('/api/open', { id: open.dataset.open }); return; }
-  if (e.target.closest('[data-stop]') || e.target.closest('.cb') || e.target.closest('[data-unc]')) return;
-  const tg = e.target.closest('[data-toggle]'); if (tg) { const c = tg.dataset.toggle; S.collapsed.has(c) ? S.collapsed.delete(c) : S.collapsed.add(c); store.set('collapsed', [...S.collapsed]); renderCleanup(); }
-});
-$('#groups').addEventListener('change', e => {
-  const id = e.target.dataset.sel, g = e.target.dataset.gsel;
-  if (id) e.target.checked ? S.sel.add(id) : S.sel.delete(id);
-  if (g) { const vis = visibleItems(); vis.filter(i => i.cat === g && i.size > 0).forEach(i => e.target.checked ? S.sel.add(i.id) : S.sel.delete(i.id)); }
-  renderCleanup();
-});
-$('#q').addEventListener('input', e => { S.q = e.target.value; renderCleanup(); });
-$('#riskSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.risk = b.dataset.r; $$('#riskSeg button').forEach(x => x.classList.toggle('on', x === b)); renderCleanup(); });
-$('#selSafe').onclick = () => { S.state.items.filter(i => i.risk === 'safe' && i.size > 0 && !(i.admin && !S.state.admin)).forEach(i => S.sel.add(i.id)); renderCleanup(); };
-$('#selNone').onclick = () => { S.sel.clear(); renderCleanup(); };
-$('#expandAll').onclick = () => { if (S.collapsed.size) S.collapsed.clear(); else CAT_ORDER.forEach(c => S.collapsed.add(c)); store.set('collapsed', [...S.collapsed]); $('#expandAll').textContent = S.collapsed.size ? 'Expand all' : 'Collapse all'; renderCleanup(); };
-$('#cleanBtn').onclick = confirmClean;
-$('#rescan').onclick = async () => {
-  if (S.tab === 'folders' && S.fd?.folder) return scanFolder(S.fd.folder);
-  if (S.tab === 'map' && M.data?.roots?.length) return scanMap(M.data.roots);
-  if (S.tab === 'startup') return loadStartup();
-  if (S.tab === 'tools') return loadTools();
-  await api('/api/scan', {}); S.sel.clear(); $('#groups').dataset.first = ''; showTab('cleanup'); poll();
-};
-$('#settingsBtn').onclick = openSettings;
-$('#stop').onclick = () => { modal(`<header><h2>Quit Reclaim?</h2></header><div class="body"><p style="color:var(--muted)">This stops Reclaim. Start Reclaim.exe again any time.</p></div><footer><button class="btn ghost" data-close>Cancel</button><button class="btn danger" id="go">Quit</button></footer>`); $('#go').onclick = async () => { closeModal(); try { await api('/api/shutdown', {}); } catch {} setTimeout(poll, 500); }; };
-$('#elevate').onclick = () => {
-  modal(`<header><h2>Restart as administrator?</h2></header><div class="body"><p style="color:var(--muted)">Windows will ask for permission. Reclaim then restarts with admin rights and this page reloads by itself. With admin rights you can clean Windows Temp, Windows Update and servicing files, change startup apps for all users, and run the system tools.</p></div><footer><button class="btn ghost" data-close>Cancel</button><button class="btn primary" id="go">Restart as admin</button></footer>`);
-  $('#go').onclick = async () => {
-    closeModal();
-    try { await api('/api/elevate', {}); } catch (e) { return toast('Not restarted', esc(e.message), true); }
-    toast('Restarting as administrator…', 'This page reloads in a moment.');
-    clearTimeout(pollTimer);
-    const t0 = Date.now(), wait = async () => { try { const r = await fetch('/', { cache: 'no-store' }); const html = await r.text(); if (!html.includes(TOKEN)) return location.reload(); } catch {} if (Date.now() - t0 < 30000) setTimeout(wait, 700); };
-    setTimeout(wait, 1200);
-  };
-};
-
-$('#fdPlaces').onclick = e => { const c = e.target.closest('[data-fd]'); if (c) scanFolder(c.dataset.fd); };
-$('#dRescan').onclick = () => S.fd?.folder && scanFolder(S.fd.folder);
-$('#viewSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.fdView = b.dataset.v; S.dLimit = 200; $$('#viewSeg button').forEach(x => x.classList.toggle('on', x === b)); renderFolders(); });
-$('#dq').addEventListener('input', e => { S.dq = e.target.value; S.dLimit = 200; renderFolders(); });
-$('#dAge').onchange = e => { S.dAge = +e.target.value; renderFolders(); };
-$('#dMin').onchange = e => { S.dMin = +e.target.value; renderFolders(); };
-$('#perm').onchange = renderFolders;
-$('#fdDelete').onclick = () => confirmDelete(fdSelectedItems(), $('#perm').checked, S.fd.folder, fdApplyDeleted);
-$('#v-folders').addEventListener('click', async e => {
-  const ty = e.target.closest('[data-type]'); if (ty) { S.dType = S.dType === ty.dataset.type ? '' : ty.dataset.type; if (S.fdView === 'dups') { S.fdView = 'files'; $$('#viewSeg button').forEach(x => x.classList.toggle('on', x.dataset.v === 'files')); } renderFolders(); return; }
-  const so = e.target.closest('[data-sort]'); if (so) { const k = so.dataset.sort; S.dSort = { k, d: S.dSort.k === k ? -S.dSort.d : (k === 'name' || k === 'cat' ? 1 : -1) }; renderFolders(); return; }
-  const op = e.target.closest('[data-dopen]'); if (op) { api('/api/open', { path: op.dataset.dopen }); return; }
-  if (e.target.id === 'dMore') { S.dLimit += 200; renderFolders(); return; }
-  if (e.target.id === 'findDups') { await api('/api/folder/dups', {}); S.fd.dup = { status: 'hashing', done: 0, total: 0 }; renderFolders(); pollFolder(true); return; }
-  if (e.target.id === 'autoDups') { (S.dups || []).forEach(g => g.files.slice(1).forEach(f => S.fdSel.add(f.path))); renderFolders(); }
-});
-$('#v-folders').addEventListener('change', e => {
-  const p = e.target.dataset.dsel; if (p) { const on = e.target.checked; [p, ...rangeFrom(e.target)].forEach(x => on ? S.fdSel.add(x) : S.fdSel.delete(x)); renderFolders(); return; }
-  if (e.target.id === 'dAll') { fdFiltered().slice(0, S.dLimit).forEach(x => e.target.checked ? S.fdSel.add(x.path) : S.fdSel.delete(x.path)); renderFolders(); }
-});
-
-$('#presets').onclick = e => { const c = e.target.closest('[data-preset]'); if (c) applyPreset(+c.dataset.preset); };
-$('#sGo').onclick = () => { srNames = null; S.ageOverride = null; $$('#presets .pchip').forEach(c => c.classList.remove('on')); startSearch(); };
-$('#sq').addEventListener('keydown', e => { if (e.key === 'Enter') $('#sGo').click(); });
-$('#v-search').addEventListener('click', async e => {
-  if (e.target.id === 'sStop') { await api('/api/search/cancel', {}); return; }
-  if (e.target.id === 'srMore') { S.srLimit += 300; renderSearch(); return; }
-  const so = e.target.closest('[data-sort]'); if (so) { const k = so.dataset.sort; S.srSort = { k, d: S.srSort.k === k ? -S.srSort.d : (k === 'name' || k === 'path' ? 1 : -1) }; renderSearch(); return; }
-  if (e.target.id === 'srDelete') { const sel = (S.sr?.results || []).filter(x => S.srSel.has(x.path)); confirmDelete(sel, $('#srPerm').checked, '', ok => { if (ok) { const gone = p => ok.some(o => p.toLowerCase() === o || p.toLowerCase().startsWith(o + '\\')); S.sr.results = S.sr.results.filter(x => !gone(x.path)); S.sr.count = S.sr.results.length; S.sr.bytes = S.sr.results.reduce((a, x) => a + x.size, 0); S.srSel.clear(); } renderSearch(); }); }
-});
-$('#v-search').addEventListener('change', e => {
-  const p = e.target.dataset.ssel;
-  if (p) { const on = e.target.checked, more = rangeFrom(e.target); [p, ...more].forEach(x => on ? S.srSel.add(x) : S.srSel.delete(x)); if (more.length) renderSearch(); else { e.target.closest('.trow').classList.toggle('sel', on); srUpdateBar(); } return; }
-  if (e.target.id === 'srAll') { srFiltered().slice(0, S.srLimit).filter(x => !x.protected).forEach(x => e.target.checked ? S.srSel.add(x.path) : S.srSel.delete(x.path)); renderSearch(); return; }
-  if (e.target.id === 'srPerm') srUpdateBar();
-  if (e.target.id === 'sRoot' && e.target.value === '__pick') startSearch();
-});
-$('#v-search').addEventListener('input', e => { if (e.target.id === 'srq') { S.srq = e.target.value; S.srLimit = 300; renderSearch(); } });
-$('#v-search').addEventListener('click', e => { const o = e.target.closest('[data-sopen]'); if (o) e.stopPropagation(); }, true);
-
-$('#mapDrives').addEventListener('click', async e => {
-  const c = e.target.closest('[data-mroot]'); if (!c) return;
-  let p = c.dataset.mroot;
-  if (p === '__pick') { p = await pick(); if (!p) return; M.extra = [p, ...M.extra.filter(x => lc(x) !== lc(p))].slice(0, 6); store.set('mapExtra', M.extra); M.roots.set(lc(p), p); }
-  else if (M.roots.has(lc(p))) M.roots.delete(lc(p)); else M.roots.set(lc(p), p);
-  store.set('mapRoots', mapRootList()); mapRootChips();
-});
-$('#mapDrives').addEventListener('dblclick', e => {
-  const c = e.target.closest('[data-mroot]'); if (!c || c.dataset.mroot === '__pick') return;
-  M.roots = new Map([[lc(c.dataset.mroot), c.dataset.mroot]]); store.set('mapRoots', mapRootList()); scanMap();
-});
-$('#mapGo').onclick = () => scanMap();
-$('#mAllDrives').onclick = () => {
-  const all = S.drives.every(d => M.roots.has(lc(d.root)));
-  S.drives.forEach(d => all ? M.roots.delete(lc(d.root)) : M.roots.set(lc(d.root), d.root));
-  store.set('mapRoots', mapRootList()); mapRootChips();
-};
-$('#mapRescan').onclick = () => M.data?.roots?.length && scanMap(M.data.roots);
-$('#v-map').addEventListener('click', e => {
-  if (e.target.closest('.cb')) return; // ticking a box never opens the folder
-  const op = e.target.closest('[data-mopen]'); if (op) { e.stopPropagation(); api('/api/open', { path: op.dataset.mopen }); return; }
-  const un = e.target.closest('[data-munsel]'); if (un) { M.sel.delete(lc(un.dataset.munsel)); renderMap(); return; }
-  const mc = e.target.closest('[data-mcat]'); if (mc) { M.cat = M.cat === mc.dataset.mcat ? '' : mc.dataset.mcat; if (M.cat) M.deep = true; pollMap(); return; }
-  const dp = e.target.closest('[data-deep]'); if (dp) { M.deep = dp.dataset.deep === '1'; pollMap(); return; }
-  const go = e.target.closest('[data-go]'); if (go) { mapNav(go.dataset.go); return; }
-  const id = e.target.closest('button')?.id;
-  if (id === 'mBack') mapBack();
-  else if (id === 'mUp') mapUp();
-  else if (id === 'mSelHere') { const n = M.data.node, l = lc(n.path); if (M.sel.has(l)) M.sel.delete(l); else mToggle({ path: n.path, name: n.name, size: n.total, dir: true }, true); renderMap(); }
-  else if (id === 'mShow') { M.tray = !M.tray; mapDock(); }
-  else if (id === 'mClear') { M.sel.clear(); renderMap(); }
-  else if (id === 'mDelete') confirmDelete([...M.sel.values()], $('#mPerm').checked, M.data?.roots || [], mapApplyDeleted);
-});
-$('#v-map').addEventListener('change', e => {
-  const p = e.target.dataset.msel;
-  if (p) { const on = e.target.checked; [p, ...rangeFrom(e.target)].forEach(x => { const it = M.rows.get(lc(x)); if (it) mToggle(it, on); }); renderMap(); return; }
-  if (e.target.id === 'mAll' || e.target.id === 'mAllBig') {
-    const dirs = e.target.id === 'mAll';
-    [...M.rows.values()].filter(it => it.dir === dirs && !it.protected && !mCover(it.path)).forEach(it => mToggle(it, e.target.checked)); renderMap(); return;
-  }
-  if (e.target.id === 'mPerm') mapDock();
-});
-document.addEventListener('keydown', e => {
-  // Alt+← is the browser's own Back, which already walks the map history.
-  if (S.tab !== 'map' || e.target.closest?.('input,textarea,select') || $('#scrim').classList.contains('show')) return;
-  if (e.key === 'Backspace') { e.preventDefault(); mapBack(); }
-  else if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); mapUp(); }
-});
-$('#mapSort').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; M.sort = b.dataset.s; $$('#mapSort button').forEach(x => x.classList.toggle('on', x === b)); renderMap(); });
-
-$('#stq').addEventListener('input', e => { S.stq = e.target.value; renderStartup(); });
-$('#stReload').onclick = loadStartup;
-$('#stList').addEventListener('change', async e => {
-  const id = e.target.dataset.st; if (!id) return;
-  const it = S.startup.find(x => x.id === id), on = e.target.checked;
-  try { await api('/api/startup/set', { id, enabled: on }); it.enabled = on; toast(`${it.name} ${on ? 'will start' : 'won\'t start'} with Windows`, on ? '' : 'Takes effect at the next sign-in.'); }
-  catch (err) { e.target.checked = !on; toast(`Couldn't change ${it.name}`, esc(err.message), true); }
-  renderStartup();
-});
-$('#toolsBody').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) runTool(b.dataset.tool); });
-
-const setHdr = () => document.documentElement.style.setProperty('--hdr', $('header.top').offsetHeight + 'px');
-setHdr(); addEventListener('resize', setHdr);
-$('#expandAll').textContent = S.collapsed.size ? 'Expand all' : 'Collapse all';
-(async () => {
-  try { S.info = await api('/api/info'); } catch {}
-  const ver = String(S.info.version || 'dev'), verTxt = ver === 'dev' ? 'dev build' : 'v' + ver.replace(/^v/, '');
-  $('#verLine').textContent = `${verTxt}${S.info.demo ? ' · demo mode' : ''} · disk cleanup for Windows`;
-  $('#footVer').innerHTML = `· <a href="https://github.com/${esc(S.info.repo)}" target="_blank" rel="noopener">Reclaim ${esc(S.info.version)}</a> · GPL-3.0`;
-  await poll(); loadPlaces(); pollFolder(); pollSearch();
-  showTab(location.hash.slice(1) || 'cleanup', false);
-})();
-</script>
+<div class="activity hidden" id="activity" role="dialog" aria-label="Activity"></div>
+<dialog id="modal" aria-labelledby="mTitle"></dialog>
+<dialog id="palette" aria-label="Commands"><div class="pal-in"><span class="ic" data-ic="search"></span><input id="palQ" placeholder="Type a command, drive or folder" aria-label="Find a command" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="palList"></div><div class="pal-list" id="palList" role="listbox" aria-label="Commands"></div></dialog>
+<div class="tip hidden" id="tip" aria-hidden="true"></div>
+<div class="toasts" id="toasts" popover="manual" role="status" aria-live="polite"></div>
 </body>
 </html>

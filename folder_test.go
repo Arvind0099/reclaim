@@ -6,11 +6,13 @@ package main
 // folders, checked by mustBeTemp first.
 
 import (
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -164,12 +166,16 @@ func TestFindDups(t *testing.T) {
 	setMod(t, filepath.Join(root, `copies\b.bin`), daysAgo(1))
 
 	s := &FolderScan{}
-	s.FindDups() // before a scan: no-op
+	s.FindDups(0) // before a scan: no-op
 	if s.DupStatus != "" {
 		t.Errorf("FindDups before Scan changed DupStatus to %q", s.DupStatus)
 	}
 	s.Scan(root)
-	s.FindDups()
+	run := s.beginDups(0) // the page asks right after starting: it must read "hashing"
+	if run == nil || s.DupStatus != "hashing" || s.beginDups(0) != nil {
+		t.Fatalf("started = %v, DupStatus = %q; want it running, and only once", run != nil, s.DupStatus)
+	}
+	run()
 	if s.DupStatus != "done" {
 		t.Fatalf("DupStatus = %q", s.DupStatus)
 	}
@@ -195,9 +201,9 @@ func TestFindDups(t *testing.T) {
 	if s.DupGroups[0].Files[0].Rel != `copies\b.bin` {
 		t.Errorf("newest copy should come first, got %s", s.DupGroups[0].Files[0].Rel)
 	}
-	// candidates: a,b,c (5 MB), d,e,f (1.5 MB), g,h (1 MB)
-	if s.DupTotal != 8 || s.DupDone.Load() != 8 {
-		t.Errorf("DupTotal=%d DupDone=%d, want 8/8", s.DupTotal, s.DupDone.Load())
+	// fully read: a,b (c differs at its end), d,e (f differs) and g,h
+	if want := int64(2*5*mb + 2*(mb+mb/2) + 2*mb); s.dupTotal.Load() != want || s.dupDone.Load() != want {
+		t.Errorf("read %d of %d bytes, want %d", s.dupDone.Load(), s.dupTotal.Load(), want)
 	}
 	dup := s.JSON(false, true)["dup"].(map[string]any)
 	if dup["status"] != "done" || len(dup["groups"].([]DupGroup)) != 3 {
@@ -205,18 +211,145 @@ func TestFindDups(t *testing.T) {
 	}
 }
 
-func TestMd5Of(t *testing.T) {
+func TestHashFile(t *testing.T) {
 	root := tempRoot(t)
-	p := filepath.Join(root, "x")
+	p, q := filepath.Join(root, "x"), filepath.Join(root, "y")
 	writeBytes(t, p, []byte("hello world"))
-	if got := md5Of(p, 0); got != "5eb63bbbe01eeed093cb22bb8f5acdc3" {
-		t.Errorf("md5Of = %s", got)
+	if got := hex.EncodeToString([]byte(hashFile(p, false, nil, nil))); got != "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9" {
+		t.Errorf("hashFile = %s", got)
 	}
-	if md5Of(p, 5) != md5Of(p, 5) || md5Of(p, 5) == md5Of(p, 0) {
-		t.Error("limited hash should cover only the first bytes")
+	// the sample covers both ends and nothing in between
+	b := randBytes(9, 3*dupSample)
+	writeBytes(t, p, b)
+	b[dupSample+10] ^= 1
+	writeBytes(t, q, b)
+	if hashFile(p, true, nil, nil) != hashFile(q, true, nil, nil) {
+		t.Error("a change in the middle should not change the sample hash")
 	}
-	if md5Of(filepath.Join(root, "missing"), 0) != "" {
-		t.Error("md5Of(missing) should be empty")
+	if hashFile(p, false, nil, nil) == hashFile(q, false, nil, nil) {
+		t.Error("a change in the middle must change the full hash")
+	}
+	b[len(b)-1] ^= 1
+	writeBytes(t, q, b)
+	if hashFile(p, true, nil, nil) == hashFile(q, true, nil, nil) {
+		t.Error("a change at the end must change the sample hash")
+	}
+	if hashFile(filepath.Join(root, "missing"), false, nil, nil) != "" {
+		t.Error("a missing file should give an empty hash")
+	}
+	var stop atomic.Bool
+	stop.Store(true)
+	if hashFile(p, false, &stop, nil) != "" {
+		t.Error("a stopped hash must not look like a result")
+	}
+}
+
+// Hard links are one file with several names: nothing is wasted.
+func TestDupsIgnoreHardLinks(t *testing.T) {
+	root := tempRoot(t)
+	b := randBytes(1, 300<<10)
+	p := func(n string) string { return filepath.Join(root, n) }
+	writeBytes(t, p("a.bin"), b)
+	if err := os.Link(p("a.bin"), p("linked.bin")); err != nil {
+		t.Skip("no hard links here:", err)
+	}
+	s := &FolderScan{}
+	s.Scan(root)
+	s.FindDups(1)
+	if len(s.DupGroups) != 0 || s.DupLinks != 1 {
+		t.Errorf("groups=%d links=%d, want 0 and 1", len(s.DupGroups), s.DupLinks)
+	}
+	writeBytes(t, p("copy.bin"), b)
+	s.Scan(root)
+	s.FindDups(1)
+	if len(s.DupGroups) != 1 || len(s.DupGroups[0].Files) != 2 {
+		t.Errorf("a real copy next to a hard link: %+v", s.DupGroups)
+	}
+}
+
+func waitFolder(t *testing.T, d *FolderScan) {
+	t.Helper()
+	for i := 0; i < 500; i++ {
+		if st := d.JSON(false, false)["status"]; st != "scanning" {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("folder scan did not finish")
+}
+
+func TestFoldersSideBySide(t *testing.T) {
+	base := tempRoot(t)
+	one, two := filepath.Join(base, "one"), filepath.Join(base, "two")
+	mkfile(t, filepath.Join(one, "a.mp4"), 100, time.Time{})
+	mkfile(t, filepath.Join(two, `x\b.zip`), 30, time.Time{})
+	mkfile(t, filepath.Join(two, "c.txt"), 5, time.Time{})
+	f := &Folders{}
+	if f.Get(0) != nil {
+		t.Error("no analysis yet")
+	}
+	a, err := f.Start(one)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := f.Start(two + `\`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitFolder(t, a)
+	waitFolder(t, b)
+	if a.ID == b.ID || len(f.All()) != 2 || a.Total != 100 || b.Total != 35 {
+		t.Fatalf("two analyses: ids %d %d, totals %v %v", a.ID, b.ID, a.Total, b.Total)
+	}
+	if again, _ := f.Start(strings.ToUpper(one)); again != a {
+		t.Error("an open folder should be rescanned in place")
+	}
+	waitFolder(t, a)
+	if f.Get(0) != b || f.Get(a.ID) != a || f.Get(99) != nil {
+		t.Error("Get returned the wrong analysis")
+	}
+	if _, err := f.Start(filepath.Join(base, "missing")); err == nil {
+		t.Error("a missing folder should be refused")
+	}
+	if _, err := f.Start("relative"); err == nil {
+		t.Error("a relative path should be refused")
+	}
+
+	// deletions show up in every analysis that covers the path
+	a2, _ := f.Start(base)
+	waitFolder(t, a2)
+	gone := map[string]bool{strings.ToLower(filepath.Join(two, "x")): true}
+	for _, d := range f.All() {
+		d.Remove(gone)
+	}
+	if b.Total != 5 || len(b.Top) != 1 || len(b.Files) != 1 || len(b.Types) != 1 {
+		t.Errorf("after delete: total %v top %d files %d types %d", b.Total, len(b.Top), len(b.Files), len(b.Types))
+	}
+	if a2.Total != 105 || a.Total != 100 {
+		t.Errorf("after delete: base %v one %v", a2.Total, a.Total)
+	}
+	f.Close(a.ID)
+	if f.Get(a.ID) != nil || len(f.All()) != 2 {
+		t.Error("Close should forget the analysis")
+	}
+}
+
+func TestFolderScanCancel(t *testing.T) {
+	root := tempRoot(t)
+	mkfile(t, filepath.Join(root, "a.txt"), 10, time.Time{})
+	d := &FolderScan{}
+	stop := d.begin(root)
+	if stop == nil || d.begin(root) != nil {
+		t.Fatal("a second scan must not start while one is running")
+	}
+	d.Cancel()
+	d.scan(stop)
+	if d.Status != "cancelled" {
+		t.Errorf("status = %q", d.Status)
+	}
+	d.Scan(root)
+	if d.Status != "done" || d.Total != 10 {
+		t.Errorf("a new scan after cancel: %q %v", d.Status, d.Total)
 	}
 }
 

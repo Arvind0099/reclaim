@@ -1,12 +1,14 @@
 package main
 
-// Tests for pure helpers in cli.go, tools.go and targets.go. Nothing here
-// scans, cleans or runs a tool: runCLI is only called with "version", "help"
-// and an unknown command, which just print text.
+// Tests for cli.go and for pure helpers in tools.go and targets.go. Nothing
+// here cleans or runs a tool: runCLI is only called with commands that read,
+// and with wrong arguments.
 
 import (
+	"encoding/json"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -62,9 +64,10 @@ func TestHuman(t *testing.T) {
 func TestVersionKeyAndLess(t *testing.T) {
 	keys := map[string][]int{
 		"1.2.3":        {1, 2, 3},
-		"10.0.1-beta":  {10, 0, 1},
+		"10.0.1-b2":    {10, 0, 1, -1, 'b', 2},
 		"2024.3.1.567": {2024, 3, 1, 567},
-		"1.x.3":        {1},
+		"1.x.3":        {1, -1, 'x', 3},
+		"v1.2":         nil,
 		"":             nil,
 		"abc":          nil,
 	}
@@ -88,7 +91,8 @@ func TestVersionKeyAndLess(t *testing.T) {
 		{"1.2", "1.10", true},
 		{"1.10", "1.2", false},
 		{"1.2.3", "1.2", false},
-		{"1.2", "1.2.0", true},
+		{"1.2", "1.2.0", false}, // the same version
+		{"1.2.0-beta", "1.2", true},
 		{"1.2.3", "1.2.3", false},
 		{"0.9.9", "1.0.0", true},
 	}
@@ -166,5 +170,71 @@ func TestRunCLIPrintOnly(t *testing.T) {
 	out, errOut := captureOutput(t, func() { code = runCLI([]string{"definitely-not-a-command"}) })
 	if code != 2 || !strings.Contains(errOut, "unknown command") || out != "" {
 		t.Errorf("unknown command: code %d, stdout %q, stderr %q", code, out, errOut)
+	}
+}
+
+func TestParseSize(t *testing.T) {
+	for in, want := range map[string]int64{"0": 0, "100": 100, "500KB": 500 << 10, "10 mb": 10 << 20, "1.5G": 3 << 29, "2TB": 2 << 40, "7b": 7} {
+		if got, err := parseSize(in); err != nil || got != want {
+			t.Errorf("parseSize(%q) = %d, %v, want %d", in, got, err, want)
+		}
+	}
+	for _, bad := range []string{"", "MB", "-5", "ten", "NaN", "inf", "9e99", "5 parsecs"} {
+		if got, err := parseSize(bad); err == nil {
+			t.Errorf("parseSize(%q) = %d, want an error", bad, got)
+		}
+	}
+}
+
+func TestReadOnlyCommands(t *testing.T) {
+	useTempData(t)
+	root := tempRoot(t)
+	b := randBytes(1, 3000)
+	writeBytes(t, filepath.Join(root, "a.bin"), b)
+	writeBytes(t, filepath.Join(root, `sub\b.bin`), b)
+	run := func(args ...string) map[string]any {
+		t.Helper()
+		code := 0
+		out, errOut := captureOutput(t, func() { code = runCLI(args) })
+		var v map[string]any
+		if err := json.Unmarshal([]byte(out), &v); err != nil || code != 0 {
+			t.Fatalf("%v: code %d, %v, %q %q", args, code, err, out, errOut)
+		}
+		return v
+	}
+	first := func(v map[string]any, k string) map[string]any { return v[k].([]any)[0].(map[string]any) }
+	if f := first(run("analyze", root, "--json"), "folders"); f["size"] != 6000.0 || f["files"] != 2.0 { // flag after the folder
+		t.Errorf("analyze = %v", f)
+	}
+	if f := first(run("dups", "--min", "1KB", root, "--json"), "folders"); f["wasted"] != 3000.0 {
+		t.Errorf("dups = %v", f)
+	}
+	if f := run("search", "--in", root, "b.bin", "--json"); f["count"] != 1.0 {
+		t.Errorf("search = %v", f)
+	}
+	if f := run("search", "*.bin", "--in", root, "--json"); f["count"] != 2.0 {
+		t.Errorf("search with a pattern = %v", f)
+	}
+	if len(run("drives", "--json")["drives"].([]any)) == 0 {
+		t.Error("no drives")
+	}
+	run("history", "--json")
+	run("audit", "--json")
+	for _, bad := range [][]string{{"analyze"}, {"analyze", filepath.Join(root, "missing")}, {"dups", root, "--min", "x"}, {"search", "x", "--in", root, "--kind", "ghosts"}, {"clean"}, {"clean", "--safe", "extra"}} {
+		code := 0
+		out, errOut := captureOutput(t, func() { code = runCLI(bad) })
+		if code != 2 || errOut == "" || out != "" {
+			t.Errorf("%v: code %d, %q %q", bad, code, out, errOut)
+		}
+	}
+}
+
+// A mistyped id used to look like a successful cleanup.
+func TestCleanUnknownID(t *testing.T) {
+	fakeProfile(t)
+	code := 0
+	_, errOut := captureOutput(t, func() { code = runCLI([]string{"clean", "--ids", "no-such-item", "--yes"}) })
+	if code != 2 || !strings.Contains(errOut, "no-such-item") {
+		t.Errorf("code %d, %q", code, errOut)
 	}
 }

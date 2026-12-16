@@ -8,6 +8,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -46,7 +47,11 @@ type mapFile struct {
 	Modified  string  `json:"modified"`
 	Cat       string  `json:"cat"`
 	Protected string  `json:"protected,omitempty"` // filled in when sent, not stored
+	Dir       bool    `json:"dir,omitempty"`       // only in insight lists
+	Note      string  `json:"note,omitempty"`      // what this kind of file usually is
+	Total     int64   `json:"total,omitempty"`     // growing folders: their whole size (Size is what was written)
 	recent    bool
+	mod       time.Time
 }
 
 // catSize is the bytes and number of files of one type directly in a folder.
@@ -69,7 +74,8 @@ type mapNode struct {
 	Total    int64
 	Recent   int64
 	Files    int64
-	Denied   bool
+	Denied   bool // could not be read
+	links    bool // holds links, which are not followed or counted
 }
 
 type SpaceMap struct {
@@ -77,7 +83,12 @@ type SpaceMap struct {
 	Root    *mapNode
 	index   map[string]*mapNode
 	Roots   []string
-	Status  string
+	Status  string // idle | scanning | done
+	Partial bool   // the last scan was stopped early
+	Version int
+	Denied  int // folders that could not be read
+	stop    *atomic.Bool
+	insight []Insight // computed from the tree on first use
 	Dirs    atomic.Int64
 	FilesN  atomic.Int64
 	Bytes   atomic.Int64
@@ -124,19 +135,40 @@ func mapRoots(roots []string) []string {
 
 func isDriveRoot(p string) bool { return len(p) == 3 && p[1] == ':' && p[2] == '\\' }
 
+// Scan maps roots. A running scan is left alone (Cancel ends it).
 func (m *SpaceMap) Scan(roots []string) {
+	if stop := m.begin(roots); stop != nil {
+		m.scan(stop)
+	}
+}
+
+// begin claims the scan; see FolderScan.begin. nil: running, or no usable root.
+func (m *SpaceMap) begin(roots []string) *atomic.Bool {
 	roots = mapRoots(roots)
 	m.mu.Lock()
+	defer m.mu.Unlock()
 	if m.Status == "scanning" || len(roots) == 0 {
-		m.mu.Unlock()
-		return
+		return nil
 	}
-	m.Status = "scanning"
-	m.Roots = roots
-	m.Started = time.Now()
+	m.Status, m.Roots, m.Started, m.stop = "scanning", roots, time.Now(), new(atomic.Bool)
 	m.Dirs.Store(0)
 	m.FilesN.Store(0)
 	m.Bytes.Store(0)
+	return m.stop
+}
+
+// Cancel stops a running scan; the part read so far is shown.
+func (m *SpaceMap) Cancel() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.Status == "scanning" {
+		m.stop.Store(true)
+	}
+}
+
+func (m *SpaceMap) scan(stop *atomic.Bool) {
+	m.mu.Lock()
+	roots := m.Roots
 	m.mu.Unlock()
 
 	var top *mapNode
@@ -180,17 +212,24 @@ func (m *SpaceMap) Scan(roots []string) {
 			go func() { q <- c }()
 		}
 	}
+	var denied atomic.Int64
 	do := func(n *mapNode) {
 		defer pending.Done()
+		if stop.Load() {
+			n.Denied = true // not read: it must never look like an empty folder
+			return
+		}
 		ents := readDir(n.Path)
 		if ents == nil {
 			n.Denied = true
+			denied.Add(1)
 		}
 		m.Dirs.Add(1)
 		var tsize [nMapCats]int64
 		var tn [nMapCats]int32
 		for _, e := range ents {
 			if e.link {
+				n.links = true
 				continue
 			}
 			p := filepath.Join(n.Path, e.Name())
@@ -210,7 +249,7 @@ func (m *SpaceMap) Scan(roots []string) {
 			tsize[c] += s
 			tn[c]++
 			if s >= bigFile {
-				n.Big = append(n.Big, mapFile{Name: e.Name(), Path: p, Size: float64(s), Modified: e.Mod.Format(time.RFC3339), Cat: mapCats[c], recent: recent})
+				n.Big = append(n.Big, mapFile{Name: e.Name(), Path: p, Size: float64(s), Modified: e.Mod.Format(time.RFC3339), Cat: mapCats[c], recent: recent, mod: e.Mod})
 			}
 		}
 		for i := range tn {
@@ -252,9 +291,10 @@ func (m *SpaceMap) Scan(roots []string) {
 	sum(top)
 
 	m.mu.Lock()
-	m.Root, m.index = top, index
+	m.Root, m.index, m.insight = top, index, nil
 	m.Ms = time.Since(m.Started).Milliseconds()
-	m.Status = "done"
+	m.Status, m.Partial, m.Denied = "done", stop.Load(), int(denied.Load())
+	m.Version++
 	m.mu.Unlock()
 }
 
@@ -289,34 +329,13 @@ func (m *SpaceMap) find(path string) *mapNode {
 func (m *SpaceMap) Remove(paths []string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.Root == nil {
+	if m.Root == nil || len(paths) == 0 {
 		return
 	}
+	m.insight = nil
 	touched := map[*mapNode]bool{}
-	// shrink subtracts from a folder and every mapped folder above it.
-	shrink := func(start string, total, recent, files int64) {
-		reachedRoot := false
-		for p := start; ; {
-			if x := m.index[strings.ToLower(p)]; x != nil {
-				x.Total -= total
-				x.Recent -= recent
-				x.Files -= files
-				touched[x] = true
-				reachedRoot = reachedRoot || x == m.Root
-			}
-			parent := filepath.Dir(p)
-			if parent == p || len(p) <= len(m.Root.Path) {
-				break
-			}
-			p = parent
-		}
-		if !reachedRoot { // the "This PC" node above several roots
-			m.Root.Total -= total
-			m.Root.Recent -= recent
-			m.Root.Files -= files
-			touched[m.Root] = true
-		}
-	}
+	defer func() { sortTouched(touched) }()
+	shrink := func(start string, total, recent, files int64) { m.shrink(touched, start, total, recent, files) }
 	for _, p := range paths {
 		p = filepath.Clean(p)
 		key, parentPath := strings.ToLower(p), filepath.Dir(p)
@@ -372,22 +391,96 @@ func (m *SpaceMap) Remove(paths []string) {
 			break
 		}
 	}
-	for x := range touched { // keep "biggest first" where sizes changed
+}
+
+// shrink subtracts from a folder and every mapped folder above it.
+func (m *SpaceMap) shrink(touched map[*mapNode]bool, start string, total, recent, files int64) {
+	reachedRoot := false
+	for p := start; ; {
+		if x := m.index[strings.ToLower(p)]; x != nil {
+			x.Total -= total
+			x.Recent -= recent
+			x.Files -= files
+			touched[x] = true
+			reachedRoot = reachedRoot || x == m.Root
+		}
+		parent := filepath.Dir(p)
+		if parent == p || len(p) <= len(m.Root.Path) {
+			break
+		}
+		p = parent
+	}
+	if !reachedRoot { // the "This PC" node above several roots
+		m.Root.Total -= total
+		m.Root.Recent -= recent
+		m.Root.Files -= files
+		touched[m.Root] = true
+	}
+}
+
+// sortTouched keeps "biggest first" where sizes changed.
+func sortTouched(touched map[*mapNode]bool) {
+	for x := range touched {
 		sort.Slice(x.Children, func(i, j int) bool { return x.Children[i].Total > x.Children[j].Total })
 	}
 }
 
+// Refresh reads one mapped folder again, after a delete that left a part of it.
+func (m *SpaceMap) Refresh(path string) {
+	path = filepath.Clean(path)
+	key := strings.ToLower(path)
+	m.mu.Lock()
+	known := m.Root != nil && m.index[key] != nil
+	m.mu.Unlock()
+	if !known {
+		return
+	}
+	sub := &SpaceMap{}
+	sub.Scan([]string{path})
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.Root == nil || sub.Root == nil {
+		return
+	}
+	n := m.index[key]
+	if n == nil { // the drive was mapped again meanwhile
+		return
+	}
+	total, recent, files := n.Total-sub.Root.Total, n.Recent-sub.Root.Recent, n.Files-sub.Root.Files
+	for k := range m.index {
+		if strings.HasPrefix(k, key+`\`) {
+			delete(m.index, k)
+		}
+	}
+	for k, x := range sub.index {
+		if k != key {
+			m.index[k] = x
+		}
+	}
+	name := n.Name
+	*n = *sub.Root
+	n.Name = name
+	n.Total, n.Recent, n.Files = n.Total+total, n.Recent+recent, n.Files+files // shrink takes it off again
+	m.insight = nil
+	touched := map[*mapNode]bool{}
+	m.shrink(touched, path, total, recent, files)
+	sortTouched(touched)
+}
+
 // MapQuery chooses what the big-file list shows.
 type MapQuery struct {
-	Path string
-	Deep bool   // big files anywhere below the folder, not only directly in it
-	Cat  string // only this file type
+	Path    string
+	Deep    bool   // big files anywhere below the folder, not only directly in it
+	Cat     string // only this file type
+	Insight string // list the items of this insight instead
+	Tree    bool   // include the nested sizes for the treemap
 }
 
 func (m *SpaceMap) JSON(qr MapQuery) map[string]any {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	o := map[string]any{"status": m.Status, "dirs": m.Dirs.Load(), "files": m.FilesN.Load(), "bytes": m.Bytes.Load(), "ms": m.Ms, "roots": nonNil(m.Roots)}
+	o := map[string]any{"status": m.Status, "dirs": m.Dirs.Load(), "files": m.FilesN.Load(), "bytes": m.Bytes.Load(), "ms": m.Ms, "roots": nonNil(m.Roots),
+		"version": m.Version, "partial": m.Partial, "denied": m.Denied}
 	if m.Status == "scanning" {
 		o["elapsed"] = time.Since(m.Started).Milliseconds()
 	}
@@ -449,14 +542,49 @@ func (m *SpaceMap) JSON(qr MapQuery) map[string]any {
 	if qr.Deep {
 		limit = 100
 	}
+	ins := m.insights()
+	var sums []map[string]any
+	for _, x := range ins {
+		sums = append(sums, map[string]any{"id": x.ID, "name": x.Name, "desc": x.Desc, "size": x.Size, "count": x.Count})
+		if x.ID == qr.Insight {
+			big, limit = slices.Clone(x.Items), insightItems
+		}
+	}
+	o["insights"], o["insight"] = nonNil(sums), qr.Insight
+	if qr.Tree {
+		o["tree"] = treeJSON(n, 3, max(1, n.Total/500))
+	}
 	if len(big) > limit {
 		big = big[:limit]
 	}
 	big = append([]mapFile(nil), big...)
 	for i := range big {
 		big[i].Protected = quickReason(big[i].Path)
+		if !big[i].Dir {
+			big[i].Note = fileNote(big[i].Name)
+		}
 	}
 	o["node"], o["children"], o["crumbs"], o["big"], o["own"], o["types"] = nodeJSON(n), nonNil(kids), crumbs, nonNil(big), n.own, nonNil(types)
 	o["deep"], o["cat"] = qr.Deep, qr.Cat
+	return o
+}
+
+// Summary is the state of the map and its insights, for the Overview.
+func (m *SpaceMap) Summary() map[string]any {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	o := map[string]any{"status": m.Status, "dirs": m.Dirs.Load(), "files": m.FilesN.Load(), "bytes": m.Bytes.Load(), "ms": m.Ms, "roots": nonNil(m.Roots), "partial": m.Partial}
+	if m.Status == "scanning" {
+		o["elapsed"] = time.Since(m.Started).Milliseconds()
+	}
+	if m.Root == nil {
+		return o
+	}
+	o["total"], o["recent"] = m.Root.Total, m.Root.Recent
+	var sums []map[string]any
+	for _, x := range m.insights() {
+		sums = append(sums, map[string]any{"id": x.ID, "name": x.Name, "desc": x.Desc, "size": x.Size, "count": x.Count})
+	}
+	o["insights"] = nonNil(sums)
 	return o
 }

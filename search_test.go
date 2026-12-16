@@ -4,6 +4,7 @@ package main
 // trees built in t.TempDir(). Search never deletes anything.
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -444,5 +445,79 @@ func TestSearchRootSpellings(t *testing.T) {
 				t.Skipf("BUG: search.go Start/run: root %q (accepted by os.Stat) finds %d results instead of %d; r.Root is not filepath.Clean'ed and readDir's \\\\?\\ prefix turns off '/' and '.' normalisation", alt, len(got), len(want))
 			}
 		})
+	}
+}
+
+// Without a name to look for, "files & folders" used to stop at the first
+// level: every folder matched, and matched folders are not searched inside.
+func TestSearchAnyWithoutNameFindsDeepFiles(t *testing.T) {
+	root := tempRoot(t)
+	mkfile(t, filepath.Join(root, `a\b\deep.bin`), 5000, time.Time{})
+	mkfile(t, filepath.Join(root, "top.bin"), 10, time.Time{})
+	_, hits := runSearch(t, SearchReq{Root: root, Kind: "any", MinSize: 1000})
+	if got := rels(t, root, hits); !eq(got, []string{`a\b\deep.bin`}) {
+		t.Errorf("hits = %q", got)
+	}
+	_, hits = runSearch(t, SearchReq{Root: root, Kind: "any", Query: "b"})
+	if len(hits) != 2 { // the folder b as a whole, and top.bin
+		t.Errorf("with a name: %q", rels(t, root, hits))
+	}
+}
+
+// Every match counts for the total, also the ones too small to be kept.
+func TestSearchTotalsCoverAllMatches(t *testing.T) {
+	root := tempRoot(t)
+	for i := 0; i < 30; i++ {
+		mkfile(t, filepath.Join(root, fmt.Sprintf("f%d.bin", i)), 100, time.Time{})
+	}
+	s, _ := runSearch(t, SearchReq{Root: root, Kind: "files"})
+	if o := s.JSON(true, 10); o["count"] != int64(30) || o["bytes"] != 3000.0 || len(o["results"].([]SearchHit)) != 10 {
+		t.Errorf("count %v bytes %v results %d", o["count"], o["bytes"], len(o["results"].([]SearchHit)))
+	}
+}
+
+func TestSearchesSideBySide(t *testing.T) {
+	root := tempRoot(t)
+	mkfile(t, filepath.Join(root, "one.txt"), 10, time.Time{})
+	mkfile(t, filepath.Join(root, "two.log"), 20, time.Time{})
+	x := &Searches{}
+	a, err := x.Start(0, SearchReq{Root: root, Query: "one"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := x.Start(0, SearchReq{Root: root, Query: "two"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitSearch(t, a)
+	waitSearch(t, b)
+	if a.ID == b.ID || a.count != 1 || b.count != 1 || a.bytes != 10 || b.bytes != 20 {
+		t.Fatalf("ids %d %d, counts %d %d", a.ID, b.ID, a.count, b.count)
+	}
+	again, err := x.Start(a.ID, SearchReq{Root: root, Query: "o"})
+	if err != nil || again != a || len(x.All()) != 2 {
+		t.Fatalf("repeating a search should reuse it: %v", err)
+	}
+	waitSearch(t, a)
+	if a.count != 2 {
+		t.Errorf("repeated search found %d", a.count)
+	}
+	a.Remove(map[string]bool{strings.ToLower(filepath.Join(root, "one.txt")): true})
+	if a.count != 1 || a.bytes != 20 || len(a.hits) != 1 {
+		t.Errorf("after a delete: %d %v", a.count, a.bytes)
+	}
+	x.Close(a.ID)
+	if x.Get(a.ID) != nil || x.Get(0) != b {
+		t.Error("a closed search should be gone")
+	}
+	if _, err := x.Start(0, SearchReq{Root: root, Mode: "regex", Query: "("}); err == nil || len(x.All()) != 1 {
+		t.Error("a search that can't start should not be listed")
+	}
+	for i := 0; i < keepSearches+3; i++ {
+		s, _ := x.Start(0, SearchReq{Root: root, Query: "two"})
+		waitSearch(t, s)
+	}
+	if n := len(x.All()); n != keepSearches {
+		t.Errorf("%d searches kept, want %d", n, keepSearches)
 	}
 }

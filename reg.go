@@ -44,6 +44,9 @@ func regValues(root syscall.Handle, path string) []regValue {
 		var typ uint32
 		r, _, _ := procRegEnumValueW.Call(uintptr(k), uintptr(i), uintptr(unsafe.Pointer(&name[0])), uintptr(unsafe.Pointer(&nameLen)),
 			0, uintptr(unsafe.Pointer(&typ)), uintptr(unsafe.Pointer(&data[0])), uintptr(unsafe.Pointer(&dataLen)))
+		if r == 234 { // ERROR_MORE_DATA: one oversized value must not hide the rest
+			continue
+		}
 		if r != 0 { // ERROR_NO_MORE_ITEMS or an error
 			break
 		}

@@ -66,13 +66,10 @@ func (l *lockedBuf) String() string {
 }
 
 type Tools struct {
-	mu   sync.Mutex
-	runs map[string]*toolRun
+	mu    sync.Mutex
+	runs  map[string]*toolRun
+	sched scheduler
 }
-
-const taskName = `Reclaim\Weekly safe cleanup`
-
-func scheduleExists() bool { return hiddenCmd("schtasks", "/Query", "/TN", taskName).Run() == nil }
 
 // rootFileSize finds a hidden system file in the root of the system drive.
 func rootFileSize(name string) int64 {
@@ -87,18 +84,17 @@ func rootFileSize(name string) int64 {
 func (t *Tools) list() []Tool {
 	hib := rootFileSize("hiberfil.sys")
 	page := rootFileSize("pagefile.sys")
-	sched := scheduleExists()
 	tools := []Tool{
 		{ID: "restore-point", Group: "Safety", Name: "Create a restore point", Desc: "Saves a Windows System Restore point you can roll back to. Good to do before big cleanups. (Windows allows one every 24 hours.)", Admin: true, Risk: "safe", Action: "run", Button: "Create"},
 		{ID: "dism-analyze", Group: "Windows component store", Name: "Analyze component store (WinSxS)", Desc: "Asks Windows how much of the WinSxS folder can be reclaimed. Read-only. Takes 1-3 minutes.", Admin: true, Risk: "safe", Action: "run", Button: "Analyze"},
 		{ID: "dism-cleanup", Group: "Windows component store", Name: "Clean up old Windows updates", Desc: "Runs Microsoft's official DISM /StartComponentCleanup to remove superseded update files. Safe, but takes 5-20 minutes. Don't turn off the PC while it runs.", Admin: true, Risk: "safe", Action: "run", Button: "Clean up"},
 		{ID: "hibernate-off", Group: "Big system files", Name: "Turn off hibernation", Desc: "Deletes hiberfil.sys and frees its space. You lose Hibernate and Fast Startup (boot may be a few seconds slower). Can be turned back on at any time.", Admin: true, Risk: "caution", Action: "run", Button: "Turn off", Hidden: hib < 0},
 		{ID: "hibernate-on", Group: "Big system files", Name: "Turn on hibernation", Desc: "Hibernation is off. Turn it back on to restore Hibernate and Fast Startup.", Admin: true, Risk: "safe", Action: "run", Button: "Turn on", Hidden: hib >= 0},
-		{ID: "schedule-on", Group: "Automation", Name: "Clean safe items every week", Desc: "Adds a Task Scheduler task that runs 'Reclaim clean --safe' every Sunday at 12:00, using this exe's current location. Only items marked Safe are cleaned.", Risk: "safe", Action: "run", Button: "Schedule", Hidden: sched},
-		{ID: "schedule-off", Group: "Automation", Name: "Weekly safe cleanup is on", Desc: "A Task Scheduler task runs 'Reclaim clean --safe' every Sunday at 12:00. Results appear in History.", Risk: "safe", Action: "run", Button: "Remove schedule", Hidden: !sched},
 		{ID: "cleanmgr", Group: "Windows tools", Name: "Windows Disk Cleanup", Desc: "Opens the built-in Disk Cleanup (use 'Clean up system files' there to remove Windows.old and old update installers).", Action: "open", Button: "Open"},
 		{ID: "storage-sense", Group: "Windows tools", Name: "Storage Sense settings", Desc: "Let Windows empty temp files and the Recycle Bin automatically.", Action: "open", Button: "Open"},
 		{ID: "apps", Group: "Windows tools", Name: "Uninstall apps", Desc: "Opens Installed apps. Sort by size to find big programs you no longer use.", Action: "open", Button: "Open"},
+		{ID: "save-locations", Group: "Windows tools", Name: "Where new content is saved", Desc: "Opens the Windows setting that saves new apps, documents, photos and videos on another drive.", Action: "open", Button: "Open"},
+		{ID: "restore-space", Group: "Windows tools", Name: "Space used by restore points", Desc: "Opens System Protection. 'Configure' there shows how much space restore points may use and can delete them.", Action: "open", Button: "Open"},
 		{ID: "optimize", Group: "Windows tools", Name: "Optimize drives (TRIM / defrag)", Desc: "Opens Windows' drive optimizer. SSDs get TRIM, hard disks get defragmented.", Action: "open", Button: "Open"},
 	}
 	if hib >= 0 {
@@ -133,9 +129,21 @@ func human(n int64) string {
 	}
 }
 
+// running lists the tools that are working, for the activity panel.
+func (t *Tools) running() []Task {
+	var out []Task
+	for _, x := range t.list() {
+		if x.Status != "running" {
+			continue
+		}
+		last := x.Output[strings.LastIndexByte(x.Output, '\n')+1:]
+		out = append(out, Task{ID: "tool:" + x.ID, Kind: "tool", Title: x.Name, Detail: last, Elapsed: int64(x.Secs) * 1000})
+	}
+	return out
+}
+
 // Run starts a tool. Only the fixed commands below can ever run.
 func (t *Tools) Run(id string, admin bool) error {
-	exe, _ := os.Executable()
 	sd := systemDrive() + ":"
 	var name string
 	var args []string
@@ -150,11 +158,6 @@ func (t *Tools) Run(id string, admin bool) error {
 		name, args = "powercfg", []string{"/hibernate", "off"}
 	case "hibernate-on":
 		name, args = "powercfg", []string{"/hibernate", "on"}
-	case "schedule-on":
-		// conhost --headless runs the console exe without flashing a window
-		name, args = "schtasks", []string{"/Create", "/F", "/SC", "WEEKLY", "/D", "SUN", "/ST", "12:00", "/TN", taskName, "/TR", `conhost.exe --headless "` + exe + `" clean --safe --quiet --source schedule`}
-	case "schedule-off":
-		name, args = "schtasks", []string{"/Delete", "/F", "/TN", taskName}
 	case "cleanmgr":
 		hiddenCmd("cleanmgr", "/d", sd[:1]).Start()
 		return nil
@@ -163,6 +166,12 @@ func (t *Tools) Run(id string, admin bool) error {
 		return nil
 	case "apps":
 		openShell("ms-settings:appsfeatures")
+		return nil
+	case "save-locations":
+		openShell("ms-settings:savelocations")
+		return nil
+	case "restore-space":
+		openShell(filepath.Join(os.Getenv("SystemRoot"), `System32\SystemPropertiesProtection.exe`))
 		return nil
 	case "optimize":
 		hiddenCmd(filepath.Join(os.Getenv("SystemRoot"), `System32\dfrgui.exe`)).Start()

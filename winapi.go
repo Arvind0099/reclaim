@@ -3,7 +3,7 @@ package main
 // Thin wrappers over the Windows APIs Reclaim needs (standard library only).
 
 import (
-	"os"
+	"fmt"
 	"os/exec"
 	"strings"
 	"sync"
@@ -50,6 +50,16 @@ type shFileOpStruct struct {
 	lpszProgressTitle     *uint16
 }
 
+// shellErrors explains the codes SHFileOperationW returns. They are its own
+// list, not normal Windows error numbers.
+var shellErrors = map[uintptr]string{
+	0x02: "Not found", 0x03: "Not found", 0x05: "Access denied", 0x20: "In use by another program",
+	0x78: "Access denied", 0x79: "The path is too long for the Recycle Bin (turn on \"Delete permanently\")",
+	0x7C: "Invalid path", 0x402: "Not found", 0x4C7: "Cancelled", 0x81: "The name is too long for the Recycle Bin (turn on \"Delete permanently\")",
+}
+
+var errCancelled = errString("Cancelled")
+
 // recycle moves files/folders to the Recycle Bin in a single shell operation.
 // Items too big for the bin make Windows ask first (FOF_WANTNUKEWARNING).
 func recycle(paths ...string) error {
@@ -72,13 +82,48 @@ func recycle(paths ...string) error {
 	const fofSilent, fofNoConfirmation, fofAllowUndo, fofNoErrorUI, fofWantNukeWarning = 0x4, 0x10, 0x40, 0x400, 0x4000
 	op := shFileOpStruct{wFunc: foDelete, pFrom: &from[0], fFlags: fofSilent | fofNoConfirmation | fofAllowUndo | fofNoErrorUI | fofWantNukeWarning}
 	r, _, _ := procSHFileOperationW.Call(uintptr(unsafe.Pointer(&op)))
-	if r != 0 {
-		return syscall.Errno(r)
+	if r == 0x4C7 || op.fAnyOperationsAborted != 0 {
+		return errCancelled
 	}
-	if op.fAnyOperationsAborted != 0 {
-		return errString("cancelled")
+	if r != 0 {
+		if s := shellErrors[r]; s != "" {
+			return errString(s)
+		}
+		return errString(fmt.Sprintf("Windows could not move it to the Recycle Bin (code %#x)", r))
 	}
 	return nil
+}
+
+// recycleAll recycles paths and returns why each one that is left failed.
+// One bad item makes Windows give up on the rest of a batch, so whatever
+// remains is tried again one by one.
+func recycleAll(paths []string) map[string]string {
+	fails := map[string]string{}
+	var batch []string
+	for _, p := range paths {
+		if len(p) >= 259 { // the shell API stops at MAX_PATH
+			fails[p] = shellErrors[0x79]
+		} else {
+			batch = append(batch, p)
+		}
+	}
+	err := recycle(batch...)
+	for _, p := range batch {
+		if err == nil || !exists(p) {
+			continue
+		}
+		if err == errCancelled || len(batch) == 1 {
+			fails[p] = err.Error()
+			continue
+		}
+		if e := recycle(p); e != nil {
+			fails[p] = e.Error()
+			if e == errCancelled {
+				err = e
+			}
+		}
+	}
+	return fails
 }
 
 type errString string
@@ -100,14 +145,18 @@ func utf16PtrToString(p *uint16) string {
 	return syscall.UTF16ToString(buf)
 }
 
-// isAdmin: only an elevated process can open the raw physical disk.
+// isAdmin reports whether this process runs elevated.
 func isAdmin() bool {
-	f, err := os.Open(`\\.\PHYSICALDRIVE0`)
-	if err != nil {
+	var tok syscall.Token
+	self, err := syscall.GetCurrentProcess()
+	if err != nil || syscall.OpenProcessToken(self, syscall.TOKEN_QUERY, &tok) != nil {
 		return false
 	}
-	f.Close()
-	return true
+	defer tok.Close()
+	const tokenElevation = 20
+	var elevated, n uint32
+	err = syscall.GetTokenInformation(tok, tokenElevation, (*byte)(unsafe.Pointer(&elevated)), 4, &n)
+	return err == nil && elevated != 0
 }
 
 // runElevated starts exe with a UAC prompt. It fails if the user says no.
@@ -143,7 +192,7 @@ func openShell(target string) {
 // showInExplorerFolder opens a folder or shell location such as shell:RecycleBinFolder.
 func showInExplorerFolder(p string) { exec.Command("explorer.exe", p).Start() }
 
-// running process names (lower case, without .exe), cached for 3 seconds.
+// running process names (lower case, without .exe), cached for 2 seconds.
 var procCache struct {
 	sync.Mutex
 	at    time.Time
@@ -153,17 +202,16 @@ var procCache struct {
 func runningProcs() map[string]bool {
 	procCache.Lock()
 	defer procCache.Unlock()
-	if time.Since(procCache.at) < 3*time.Second && procCache.names != nil {
+	if time.Since(procCache.at) < 2*time.Second && procCache.names != nil {
 		return procCache.names
 	}
 	names := map[string]bool{}
-	out, err := hiddenCmd("tasklist", "/fo", "csv", "/nh").Output()
-	if err == nil {
-		for _, line := range strings.Split(string(out), "\n") {
-			if i := strings.Index(line, `","`); i > 1 {
-				n := strings.ToLower(strings.TrimSuffix(strings.Trim(line[:i], `"`), ".exe"))
-				names[n] = true
-			}
+	if snap, err := syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPPROCESS, 0); err == nil {
+		defer syscall.CloseHandle(snap)
+		var pe syscall.ProcessEntry32
+		pe.Size = uint32(unsafe.Sizeof(pe))
+		for err = syscall.Process32First(snap, &pe); err == nil; err = syscall.Process32Next(snap, &pe) {
+			names[strings.TrimSuffix(strings.ToLower(syscall.UTF16ToString(pe.ExeFile[:])), ".exe")] = true
 		}
 	}
 	procCache.names, procCache.at = names, time.Now()

@@ -16,13 +16,16 @@ import (
 	"time"
 )
 
+// realTemp is the temp folder of this PC; tests may point TEMP elsewhere.
+var realTemp = os.TempDir()
+
 // tempRoot returns a fresh t.TempDir() after checking it really lives in the
 // system temp folder.
 func tempRoot(t *testing.T) string {
 	t.Helper()
 	d := t.TempDir()
-	if !isWithin(d, os.TempDir()) {
-		t.Fatalf("t.TempDir() %q is not inside %q", d, os.TempDir())
+	if !isWithin(d, realTemp) {
+		t.Fatalf("t.TempDir() %q is not inside %q", d, realTemp)
 	}
 	return d
 }
@@ -39,7 +42,7 @@ func isWithin(p, root string) bool {
 // inside the given temp root.
 func mustBeTemp(t *testing.T, root string, paths ...string) {
 	t.Helper()
-	if !isWithin(root, os.TempDir()) {
+	if !isWithin(root, realTemp) {
 		t.Fatalf("SAFETY: root %q is not inside the temp folder", root)
 	}
 	for _, p := range paths {
@@ -51,9 +54,23 @@ func mustBeTemp(t *testing.T, root string, paths ...string) {
 
 func daysAgo(n int) time.Time { return time.Now().AddDate(0, 0, -n) }
 
+// setMod makes p look created and last changed at mod.
 func setMod(t *testing.T, p string, mod time.Time) {
 	t.Helper()
 	if err := os.Chtimes(p, mod, mod); err != nil {
+		t.Fatal(err)
+	}
+	u, err := syscall.UTF16PtrFromString(longPath(p))
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := syscall.CreateFile(u, syscall.FILE_WRITE_ATTRIBUTES, 7, nil, syscall.OPEN_EXISTING, syscall.FILE_FLAG_BACKUP_SEMANTICS, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer syscall.CloseHandle(h)
+	ft := syscall.NsecToFiletime(mod.UnixNano())
+	if err := syscall.SetFileTime(h, &ft, nil, &ft); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -149,4 +166,13 @@ func shortName(p string) string {
 		return ""
 	}
 	return s
+}
+
+// Short forms of the delete functions for the tests.
+func deletePaths(paths []string, permanent bool, within string) []DelResult {
+	return deleter{permanent: permanent}.paths(paths, within)
+}
+
+func deleteWithinAny(paths []string, permanent bool, roots []string) []DelResult {
+	return deleter{permanent: permanent}.withinAny(paths, roots)
 }
