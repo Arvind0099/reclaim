@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Everything at once: a new interface, scans that run side by side, and answers instead of only numbers.
+## [1.2.0] - 2026-12-16 - Side by side
+
+Everything at once: a new interface, scans that run side by side, and answers instead of only numbers. Updating is recommended for everyone: several fixes below make the cleanup rules safer.
 
 ### Added
 
@@ -111,6 +113,7 @@ The first public release: a fast, safe disk cleanup and space analyzer for Windo
 - `-demo` mode for screenshots: hides personal items and never deletes or changes anything.
 - Windows x64 and ARM64 builds.
 
-[Unreleased]: https://github.com/Arvind0099/reclaim/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/Arvind0099/reclaim/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Arvind0099/reclaim/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Arvind0099/reclaim/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Arvind0099/reclaim/releases/tag/v1.0.0

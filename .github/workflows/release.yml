@@ -223,7 +223,7 @@ jobs:
           | Cleanup scan of ~50 locations | 9.6 s | 3.4 to 5 s |
           | Analyze a Downloads folder with 57,000 files | 38.7 s | 0.9 to 1.6 s (about 25 to 40x faster) |
           | Size of the Go module cache (47,626 folders, 6 GB) | n/a | 2.2 s, same speed as `robocopy /L` |
-          | Map the whole C: drive (463,000 folders, 2.4 million files) | n/a | 88 s (up to ~2.5 min when Windows Defender is busy scanning) |
+          | Map the whole C: drive (435,000 folders, 2.3 million files) | n/a | 16 to 28 s when Windows has read the drive recently; the first time after a restart 1.5 to 2.5 min |
           | Find duplicate files in Downloads | n/a | 36 s: 28 sets of identical files, 0.95 GB wasted |
 
           Why it is fast: native `FindFirstFileExW` listings with large fetch, a bounded pool of worker goroutines, online-only OneDrive files counted as 0 bytes and never downloaded, and no per-file process spawning.

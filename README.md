@@ -49,13 +49,13 @@
 In PowerShell, in the folder you downloaded to, compare the hash with the matching line in `SHA256SUMS.txt` (upper or lower case does not matter):
 
 ```powershell
-Get-FileHash .\Reclaim-v1.1.0-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\Reclaim-v1.2.0-windows-x64.zip -Algorithm SHA256
 ```
 
 Every release exe and zip also has a signed build provenance attestation, which proves it was built from this repository by GitHub Actions. With the [GitHub CLI](https://cli.github.com/):
 
 ```powershell
-gh attestation verify .\Reclaim-v1.1.0-windows-x64.zip --repo Arvind0099/reclaim
+gh attestation verify .\Reclaim-v1.2.0-windows-x64.zip --repo Arvind0099/reclaim
 ```
 
 </details>
@@ -361,7 +361,7 @@ Set the version shown in the app and add the icon and file details (optional, us
 
 ```powershell
 go run github.com/tc-hib/go-winres@v0.3.3 make --in winres/winres.json --arch amd64,arm64
-go build -trimpath -ldflags "-s -w -X main.version=1.1.0" -o Reclaim.exe .
+go build -trimpath -ldflags "-s -w -X main.version=1.2.0" -o Reclaim.exe .
 ```
 
 Build for Windows on Arm:
